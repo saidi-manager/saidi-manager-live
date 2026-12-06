@@ -18,9 +18,9 @@ jobs:
       - name: Fetch build
         run: |
           mkdir -p site
-          curl -fsSL -o site/index.html "https://github.com/user-attachments/files/35934671/3-saidi-v7-712faa25.html"
+          curl -fsSL -o site/index.html "https://github.com/user-attachments/files/35935079/2-saidi-v10-ad902286.html"
           stat -c%s site/index.html
-          test "$(stat -c%s site/index.html)" -eq 6419473
+          test "$(stat -c%s site/index.html)" -eq 6426913
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
