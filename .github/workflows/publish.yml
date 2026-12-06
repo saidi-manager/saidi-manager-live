@@ -23,8 +23,8 @@ jobs:
           cp manifest.json app-512.png app-192.png site/
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 6946045
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "d679e87a3f89e2960fe98fda0634e08d"
+          test "$(stat -c%s site/index.html)" -eq 6949631
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "5515e97d3ea41e6a83d9cc5de8a72796"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
