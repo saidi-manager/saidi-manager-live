@@ -1,0 +1,29 @@
+name: publish
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Fetch build
+        run: |
+          mkdir -p site
+          curl -fsSL -o site/index.html "https://github.com/user-attachments/files/35934353/2-index.html"
+          stat -c%s site/index.html
+          test "$(stat -c%s site/index.html)" -eq 6404278
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
