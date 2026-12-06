@@ -670,7 +670,7 @@ window.addEventListener("DOMContentLoaded",function(){
 .hz-news{position:absolute;top:8px;left:8px;right:8px;height:122px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 26px rgba(0,0,0,.45);z-index:3;touch-action:pan-y}
 .hz-news .n-bg{position:absolute;inset:0;background-size:cover;background-position:center 42%;filter:saturate(.85) brightness(.72)}
 .hz-news .n-kit{position:absolute;inset:0;opacity:.55}
-.hz-news .n-scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,20,13,.92) 0%,rgba(6,20,13,.58) 46%,rgba(6,20,13,.20) 100%)}
+.hz-news .n-scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,20,13,.92) 0%,rgba(6,20,13,.58) 46%,rgba(6,20,13,.20) 100%),linear-gradient(0deg,rgba(6,20,13,.82) 0%,rgba(6,20,13,.35) 34%,rgba(6,20,13,0) 62%)}
 .hz-news .n-crest{position:absolute;top:8px;right:10px;width:40px;height:46px;opacity:.98}
 .hz-news .n-num{position:absolute;top:12px;right:58px;font-family:'Cairo',system-ui,sans-serif;font-weight:900;font-size:36px;line-height:1;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.65);letter-spacing:-1px}
 .hz-news .n-sub{position:absolute;top:50px;right:58px;font-size:10.5px;font-weight:700;color:#cfd8e3;text-shadow:0 2px 10px rgba(0,0,0,.8)}
@@ -7878,11 +7878,22 @@ setClub((c) => pushThreadMessage(c, { name: privateMessageModal.recipientName, c
     const saved = localStorage.getItem("saidi_last_update_v13");
     return saved ? Number(saved) : Date.now();
   });
-  const [pressConferences, setPressConferences] = useState([
-    { id: 1, headline: "\u062D\u0627\u0644\u0629 \u0637\u0648\u0627\u0631\u0626 \u0641\u064A \u0646\u062C\u0639 \u062D\u0645\u0627\u062F\u064A \u0642\u0628\u0644 \u062F\u064A\u0631\u0628\u064A \u0627\u0644\u0635\u0639\u064A\u062F \u0627\u0644\u0645\u0631\u062A\u0642\u0628!", question: "\u064A\u0627 \u0643\u0648\u062A\u0634\u060C \u062C\u0645\u0627\u0647\u064A\u0631 \u0646\u062C\u0639 \u062D\u0645\u0627\u062F\u064A \u0628\u062A\u0642\u0648\u0644 \u0625\u0646\u0643\u0645 \u062E\u0627\u064A\u0641\u064A\u0646 \u0645\u0646 \u0627\u0644\u0645\u0627\u062A\u0634 \u0627\u0644\u062C\u0627\u064A \u0648\u0645\u0634 \u0642\u062F \u0627\u0644\u0644\u0639\u0628.. \u0631\u062F\u0643 \u0625\u064A\u0647\u061F", author: "\u062C\u0631\u064A\u062F\u0629 \u0627\u0644\u0635\u0639\u064A\u062F \u0627\u0644\u064A\u0648\u0645 \u{1F4F0}", answered: false },
-    { id: 2, headline: "\u0643\u0644\u0627\u0645 \u0643\u062A\u064A\u0631 \u0639\u0644\u0649 \u0642\u0647\u0648\u0629 \u0627\u0644\u0645\u0639\u0644\u0645\u064A\u0646 \u0628\u062E\u0635\u0648\u0635 \u0627\u0644\u062A\u062D\u0643\u064A\u0645!", question: "\u064A\u0627 \u0643\u0648\u062A\u0634\u060C \u0627\u0644\u0646\u0627\u0633 \u0628\u062A\u0642\u0648\u0644 \u062D\u0643\u0645 \u0627\u0644\u0645\u0627\u062A\u0634 \u0627\u0644\u0644\u064A \u0641\u0627\u062A \u0643\u0627\u0646 \u062C\u0627\u064A \u0639\u0644\u064A\u0643\u0645.. \u0625\u064A\u0647 \u0642\u0648\u0644\u0643\u061F", author: "\u0631\u0627\u062F\u064A\u0648 \u0627\u0644\u0646\u064A\u0644 \u0648\u0627\u0644\u0646\u062C\u0648\u0639 \u{1F4FB}", answered: false }
-  ]);
-  const [pressLog, setPressLog] = useState([]);
+  const [pressConferences, setPressConferences] = useState(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem("saidi_press_v1") || "null");
+      return raw && Array.isArray(raw.open) ? raw.open : [];
+    } catch (e) {
+      return [];
+    }
+  });
+  const [pressLog, setPressLog] = useState(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem("saidi_press_v1") || "null");
+      return raw && Array.isArray(raw.log) ? raw.log : [];
+    } catch (e) {
+      return [];
+    }
+  });
   const [coachStats, setCoachStats] = useState(() => {
     const saved = localStorage.getItem("saidi_coach_stats_v13");
     return saved ? JSON.parse(saved) : {
@@ -10745,7 +10756,68 @@ ${ADMIN_EMAIL}`);
     _c0.onb = clubObj ? 3 : 0;
     return _c0;
   });
-  const [showMore, setShowMore] = useState(false);
+    // PRESS_V2: press questions generated from real game events (result / derby / signing / injury / cup / coach line)
+  const pressAnswer = (q, kind, quote, fx) => {
+    try {
+      applyFx(fx, "\u062A\u0635\u0631\u064A\u062D \u0635\u062D\u0641\u064A");
+      setPressConferences((prev) => (prev || []).map((item) => item.id === q.id ? { ...item, answered: true, answer: quote, kind } : item));
+      setPressLog((prev) => [{ q: q.question, a: quote, at: Date.now() }, ...(prev || [])].slice(0, 40));
+      pushSaidiNews("\u062A\u0635\u0631\u064A\u062D\u0627\u062A \u0627\u0644\u0643\u0648\u062A\u0634", "\u0639\u0627\u062C\u0644 \u0645\u0646 \u0627\u0644\u0642\u0647\u0648\u0629", (q.headline ? q.headline + " \u2014 " : "") + quote, quote);
+    } catch (e) {
+    }
+  };
+  useEffect(() => {
+    try {
+      const myName = (club && club.name) || "";
+      if (!myName) return;
+      const cands = [];
+      const add = (id, author, headline, question) => {
+        if (id) cands.push({ id, author, headline, question, answered: false });
+      };
+      const oppOf = (m) => (m && (m.home === myName ? m.away : m.home)) || "";
+      const isPlayed = (m) => !!m && !!m.score && String(m.score).indexOf("- vs -") === -1;
+      const mine = (m) => !!m && (m.home === myName || m.away === myName);
+      const lge = leagueSchedule || [];
+      const cup = cupMatches || [];
+      const lastRes = lge.filter((m) => mine(m) && isPlayed(m)).slice(-1)[0];
+      if (lastRes) {
+        const sc = String(lastRes.score).replace(/\s+/g, " ");
+        add("res:" + lastRes.home + "|" + lastRes.away + "|" + sc, "\u0645\u0631\u0627\u0633\u0644 \u0627\u0644\u0642\u0647\u0648\u0629", "\u0646\u062A\u064A\u062C\u0629 " + lastRes.home + " \u0648" + lastRes.away + " " + sc, "\u064A\u0627 \u0643\u0648\u062A\u0634\u060C \u0627\u0644\u0645\u0627\u062A\u0634 \u062E\u0644\u0635 " + sc + " \u0642\u062F\u0627\u0645 " + oppOf(lastRes) + " \u2014 \u0625\u064A\u0647 \u0627\u0644\u0644\u064A \u062D\u0635\u0644 \u0641\u064A \u0627\u0644\u0645\u0644\u0639\u0628\u061F");
+      }
+      const lastCup = cup.filter(mine).slice(-1)[0];
+      if (lastCup) {
+        const csc = String(lastCup.score || "").replace(/\s+/g, " ");
+        add("cup:" + lastCup.home + "|" + lastCup.away + "|" + csc, "\u0635\u062D\u0627\u0641\u0629 \u0627\u0644\u0643\u0623\u0633", "\u0627\u0644\u0643\u0623\u0633: " + lastCup.home + " \u0648" + lastCup.away + " " + (csc || ""), "\u0627\u0644\u0643\u0623\u0633 \u0645\u0634 \u0631\u062D\u0645\u0629 \u2014 \u0625\u064A\u0647 \u062E\u0637\u062A\u0643 \u0642\u062F\u0627\u0645 " + oppOf(lastCup) + "\u061F");
+      }
+      const derbyM = lge.concat(cup).filter((m) => mine(m) && oppOf(m).indexOf("\u0646\u062C\u0639 \u062D\u0645\u0627\u062F\u064A") > -1).slice(-1)[0];
+      if (derbyM) add("derby:" + derbyM.home + "|" + derbyM.away + "|" + String(derbyM.score || ""), "\u062C\u0645\u0647\u0648\u0631 \u0627\u0644\u0635\u0639\u064A\u062F", "\u062F\u064A\u0631\u0628\u064A \u0627\u0644\u0635\u0639\u064A\u062F", "\u062F\u064A\u0631\u0628\u064A \u0646\u062C\u0639 \u062D\u0645\u0627\u062F\u064A \u0642\u0631\u0628 \u2014 \u0627\u0644\u062C\u0645\u0647\u0648\u0631 \u0639\u0627\u064A\u0632 \u0648\u0639\u062F\u061F");
+      ((club && club.squad) || []).filter((p) => p && (p.injuryMatches || 0) > 0).slice(0, 2).forEach((p) => {
+        add("inj:" + (p.name || "") + ":" + (p.injuryMatches || 0), "\u0627\u0644\u062C\u0647\u0627\u0632 \u0627\u0644\u0637\u0628\u064A", (p.name || "\u0644\u0627\u0639\u0628") + " \u0628\u0631\u0647 \u0627\u0644\u062A\u0634\u0643\u064A\u0644", "\u0625\u0635\u0627\u0628\u0629 " + (p.name || "\u0644\u0627\u0639\u0628") + " \u0642\u0644\u0642\u062A \u0627\u0644\u0642\u0647\u0648\u0629 \u2014 \u0647\u062A\u0644\u0639\u0628 \u0645\u064A\u0646 \u0645\u0643\u0627\u0646\u0647\u061F");
+      });
+      const sign = ((club && club.squad) || []).filter((p) => p && (p.transferFrom || p.fromClub || p.signedAt)).slice(-1)[0];
+      if (sign) {
+        const from = sign.transferFrom || sign.fromClub || "\u0628\u0631\u0647";
+        add("sign:" + (sign.name || "") + ":" + String(from), "\u0642\u0647\u0648\u0629 \u0627\u0644\u0645\u0632\u0627\u064A\u062F\u0627\u062A", "\u0635\u0641\u0642\u0629 \u062C\u062F\u064A\u062F\u0629: " + (sign.name || ""), "\u062C\u0628\u062A " + (sign.name || "\u0644\u0627\u0639\u0628") + " \u0645\u0646 " + from + " \u2014 \u0647\u064A\u0639\u0645\u0644 \u0641\u0631\u0642\u061F");
+      }
+      const rnd = lge.filter(isPlayed).length || 0;
+      add("stmt:" + ((career && career.seasonNo) || 1) + ":" + rnd, "\u0625\u0639\u0644\u0627\u0645 \u0627\u0644\u0635\u0639\u064A\u062F", "\u062A\u0635\u0631\u064A\u062D \u0627\u0644\u0643\u0648\u062A\u0634", "\u0622\u062E\u0631 \u062A\u0635\u0631\u064A\u062D \u0644\u064A\u0643 \u0633\u0645\u0651\u0639 \u0627\u0644\u0635\u0639\u064A\u062F \u2014 \u0639\u0627\u064A\u0632 \u062A\u0642\u0648\u0644 \u0625\u064A\u0647 \u0644\u0644\u062C\u0645\u0647\u0648\u0631 \u0642\u0628\u0644 \u0627\u0644\u062C\u0648\u0644\u0629 \u0627\u0644\u062C\u0627\u064A\u0629\u061F");
+      setPressConferences((prev) => {
+        const have = {};
+        (prev || []).forEach((q) => { have[q.id] = true; });
+        const fresh = cands.filter((c) => !have[c.id]);
+        if (!fresh.length) return prev;
+        return (prev || []).concat(fresh).slice(-8);
+      });
+    } catch (e) {
+    }
+  }, [leagueSchedule, cupMatches, club && club.squad, career && career.seasonNo]);
+  useEffect(() => {
+    try {
+      localStorage.setItem("saidi_press_v1", JSON.stringify({ open: pressConferences || [], log: pressLog || [] }));
+    } catch (e) {
+    }
+  }, [pressConferences, pressLog]);
+const [showMore, setShowMore] = useState(false);
   const [onbStep, setOnbStep] = useState(0);
   const [tipOff, setTipOff] = useState(false);
   const [liveSession, setLiveSession] = useState(null);
@@ -12635,17 +12707,12 @@ ${ADMIN_EMAIL}`);
     setYouthSquad((prev) => prev.filter((item) => item.id !== y.id));
     alert(`\u{1F389} \u0645\u0628\u0631\u0648\u0643 \u064A\u0627 \u0643\u0648\u062A\u0634! \u0635\u0639\u0651\u062F\u0646\u0627 (${y.name}) \u0644\u0644\u0641\u0631\u064A\u0642 \u0627\u0644\u0623\u0648\u0644 \u0648\u0628\u0642\u0649 \u0645\u0639\u0627\u0646\u0627 (${club.squad.length + 1}/${MAX_SQUAD_SIZE} \u0644\u0627\u0639\u0628).`);
   }, className: `w-full py-2 rounded-xl text-xs font-black ${isSquadFull ? "bg-slate-800 text-slate-400" : "bg-amber-600 hover:bg-amber-500 text-slate-950"}` }, isSquadFull ? `\u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0645\u0641\u0648\u0651\u0644\u0629 (${club.squad.length}/${MAX_SQUAD_SIZE}) \u{1F512}` : "\u0635\u0639\u0651\u062F\u0647 \u0644\u0644\u0641\u0631\u064A\u0642 \u0627\u0644\u0623\u0648\u0644 \u{1F680}"))))), activeTab === "media_press" && /* @__PURE__ */ React.createElement("div", { className: "space-y-4" }, /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900 border border-amber-500/30 p-5 rounded-3xl space-y-2" }, /* @__PURE__ */ React.createElement("h2", { className: "font-black text-base text-amber-400 flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", null, "\u{1F4FB}"), " \u0645\u064A\u0643\u0631\u0648\u0641\u0648\u0646 \u0627\u0644\u0635\u062D\u0627\u0641\u0629 \u0648\u0642\u0639\u062F\u0629 \u0627\u0644\u0645\u0639\u0644\u0645\u064A\u0646"), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-300" }, "\u0627\u0644\u0635\u062D\u0627\u0641\u0629 \u0627\u0644\u0635\u0639\u064A\u062F\u064A\u0629 \u0645\u0633\u062A\u0646\u064A\u0629 \u062A\u0635\u0631\u064A\u062D\u0627\u062A\u0643 \u0627\u0644\u0646\u0627\u0631\u064A\u0629! \u0631\u062F \u0628\u0630\u0643\u0627\u0621 \u0639\u0634\u0627\u0646 \u062A\u0631\u0641\u0639 \u0645\u0639\u0646\u0648\u064A\u0627\u062A \u0627\u0644\u0639\u064A\u0627\u0644 \u0648\u062A\u0643\u0633\u0628 \u062D\u0628 \u0627\u0644\u062C\u0645\u0627\u0647\u064A\u0631.")), /* @__PURE__ */ React.createElement("div", { className: "space-y-3" }, pressConferences.map((q) => /* @__PURE__ */ React.createElement("div", { key: q.id, className: "bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-amber-400 font-bold" }, q.author, " \u2022 ", q.headline), /* @__PURE__ */ React.createElement("p", { className: "text-sm font-bold text-white mt-1" }, '"', q.question, '"')), !q.answered ? /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-3 gap-2" }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
-    setClub((c) => ({ ...c, boardConfidence: Math.min(100, c.boardConfidence + 3), squad: c.squad.map((p) => ({ ...p, morale: Math.min(100, p.morale + 5) })) }));
-    setPressConferences((prev) => prev.map((item) => item.id === q.id ? { ...item, answered: true } : item));
-    setPressLog((prev) => [{ q: q.question, a: "\u0625\u062D\u0646\u0627 \u0635\u0639\u0627\u064A\u062F\u0629 \u0648\u0645\u0628\u0646\u062E\u0627\u0641\u0634\u060C \u0627\u0644\u0645\u0644\u0639\u0628 \u0628\u064A\u0646\u0627 \u0648\u0627\u0644\u0631\u062C\u0627\u0644\u0629 \u0647\u062A\u0627\u0643\u0644 \u0627\u0644\u0646\u062C\u064A\u0644\u0629! \u{1F525}" }, ...prev]);
-  }, className: "bg-emerald-700 hover:bg-emerald-600 text-white p-2.5 rounded-xl text-xs font-bold" }, "\u0631\u062F \u0646\u0627\u0631\u064A \u0648\u062D\u0645\u0627\u0633\u064A \u{1F525} (+\u0645\u0639\u0646\u0648\u064A\u0627\u062A)"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
-    setClub((c) => ({ ...c, boardConfidence: Math.min(100, c.boardConfidence + 5) }));
-    setPressConferences((prev) => prev.map((item) => item.id === q.id ? { ...item, answered: true } : item));
-    setPressLog((prev) => [{ q: q.question, a: "\u0628\u0646\u062D\u062A\u0631\u0645 \u0643\u0644 \u0645\u0631\u0627\u0643\u0632 \u0627\u0644\u0634\u0628\u0627\u0628\u060C \u0648\u062A\u0631\u0643\u064A\u0632\u0646\u0627 \u0643\u0644\u0647 \u0641\u064A \u0627\u0644\u062A\u0645\u0631\u064A\u0646 \u0648\u0627\u0644\u0645\u0644\u0639\u0628 \u0648\u0628\u0633. \u{1F91D}" }, ...prev]);
-  }, className: "bg-blue-700 hover:bg-blue-600 text-white p-2.5 rounded-xl text-xs font-bold" }, "\u0631\u062F \u062F\u0628\u0644\u0648\u0645\u0627\u0633\u064A \u0631\u0627\u064A\u0642 \u{1F91D} (+\u062B\u0642\u0629 \u0627\u0644\u0625\u062F\u0627\u0631\u0629)"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
-    setPressConferences((prev) => prev.map((item) => item.id === q.id ? { ...item, answered: true } : item));
-    setPressLog((prev) => [{ q: q.question, a: "\u0644\u0627 \u062A\u0639\u0644\u064A\u0642.. \u0627\u0644\u0643\u0648\u0631\u0629 \u0641\u064A \u0627\u0644\u0645\u0644\u0639\u0628 \u0645\u0634 \u0641\u064A \u0627\u0644\u062C\u0631\u0627\u064A\u062F! \u{1F60E}" }, ...prev]);
-  }, className: "bg-slate-800 hover:bg-slate-700 text-slate-300 p-2.5 rounded-xl text-xs font-bold" }, "\u0627\u0637\u0646\u0634\u0647\u0645 (\u0644\u0627 \u062A\u0639\u0644\u064A\u0642) \u{1F60E}")) : /* @__PURE__ */ React.createElement("div", { className: "text-xs text-emerald-400 font-bold bg-emerald-950/30 p-2.5 rounded-xl border border-emerald-500/30" }, "\u2705 \u0631\u062F\u064A\u062A \u0639\u0644\u064A\u0647\u0645 \u0648\u0633\u0645\u0651\u0639\u062A \u0627\u0644\u0635\u0639\u064A\u062F \u0643\u0644\u0647!")))), pressLog.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "bg-slate-950 border border-slate-800 p-4 rounded-2xl space-y-2" }, /* @__PURE__ */ React.createElement("div", { className: "text-xs font-bold text-slate-400" }, "\u0623\u0631\u0634\u064A\u0641 \u062A\u0635\u0631\u064A\u062D\u0627\u062A\u0643 \u0641\u064A \u0627\u0644\u062C\u0631\u0627\u064A\u062F:"), pressLog.map((log, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "text-xs border-b border-slate-900 pb-2" }, /* @__PURE__ */ React.createElement("div", { className: "text-slate-400" }, "\u0627\u0644\u0633\u0624\u0627\u0644: ", log.q), /* @__PURE__ */ React.createElement("div", { className: "text-amber-400 font-bold" }, "\u062A\u0635\u0631\u064A\u062D\u0643: ", log.a))))), activeTab === "transfers" && /* @__PURE__ */ React.createElement("div", { className: "space-y-4" }, /* @__PURE__ */ React.createElement("div", { className: "bg-gradient-to-r from-amber-950/60 to-slate-900 border border-amber-500/40 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-start gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "text-3xl" }, marketFilterType === "staff_market" ? "\u{1F454}" : "\u{1F575}\uFE0F\u200D\u2642\uFE0F"), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-xs font-black text-amber-400" }, marketFilterType === "staff_market" ? "\u0633\u0648\u0642 \u0627\u0644\u062C\u0647\u0627\u0632 \u0627\u0644\u0641\u0646\u064A \u0648\u0627\u0644\u0625\u062F\u0627\u0631\u064A (\u062A\u0639\u0627\u0642\u062F\u0627\u062A \u0645\u0633\u062A\u0642\u0644\u0629 \u062A\u0645\u0627\u0645\u0627\u064B \u0639\u0646 \u0642\u0627\u0626\u0645\u0629 \u0644\u0627\u0639\u0628\u064A \u0627\u0644\u0641\u0631\u064A\u0642):" : "\u0633\u0645\u0633\u0627\u0631 \u0627\u0644\u0627\u0646\u062A\u0642\u0627\u0644\u0627\u062A \u0627\u0644\u0635\u0639\u064A\u062F\u064A (\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0627\u0646\u062A\u0642\u0627\u0644\u0627\u062A \u0627\u0644\u0639\u0627\u0645\u0629 \u0644\u062C\u0645\u064A\u0639 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646):"), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-200 mt-1" }, marketFilterType === "staff_market" ? "\u0647\u0630\u0627 \u0627\u0644\u0642\u0633\u0645 \u0645\u062E\u0635\u0635 \u0644\u0644\u062A\u0639\u0627\u0642\u062F \u0645\u0639 \u0627\u0644\u062C\u0647\u0627\u0632 \u0627\u0644\u0641\u0646\u064A \u0648\u0627\u0644\u0625\u062F\u0627\u0631\u064A \u0644\u0644\u0646\u0627\u062F\u064A \u0648\u0644\u0627 \u064A\u0631\u062A\u0628\u0637 \u0628\u062D\u062F \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0644\u0627\u0639\u0628\u064A\u0646." : agentMessage))), marketFilterType !== "staff_market" ? /* @__PURE__ */ React.createElement("span", { className: `px-3 py-1 rounded-full text-xs font-black border shrink-0 ${isSquadFull ? "bg-amber-500/20 text-amber-300 border-amber-500/40" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"}` }, "\u0642\u0627\u0626\u0645\u0629 \u0646\u0627\u062F\u064A\u0643: ", club.squad.length, "/", MAX_SQUAD_SIZE) : /* @__PURE__ */ React.createElement("span", { className: "px-3 py-1 rounded-full text-xs font-black border shrink-0 bg-sky-500/20 text-sky-300 border-sky-500/40" }, "\u062A\u0639\u0627\u0642\u062F \u0625\u062F\u0627\u0631\u064A \u0648\u0641\u0646\u064A \u0645\u0633\u062A\u0642\u0644 \u{1F454}")), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-2 bg-slate-900 p-3 rounded-2xl border border-slate-800" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-bold text-slate-400 ml-1" }, "\u062A\u0635\u0641\u064A\u0629 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0627\u0646\u062A\u0642\u0627\u0644\u0627\u062A:"), [
+    pressAnswer(q, "fiery", "\u0625\u062D\u0646\u0627 \u0635\u0639\u0627\u064A\u062F\u0629 \u0648\u0645\u0628\u0646\u062E\u0627\u0641\u0634\u060C \u0627\u0644\u0645\u0644\u0639\u0628 \u0628\u064A\u0646\u0627 \u0648\u0627\u0644\u0631\u062C\u0627\u0644\u0629 \u0647\u062A\u0627\u0643\u0644 \u0627\u0644\u0646\u062C\u064A\u0644\u0629!", { conf: 3, morale: 5, rep: 2 });
+  }, className: "w-full min-h-[44px] bg-[#17492e] hover:bg-[#1d5a38] border border-[#4a8c5e] text-[#f7f3e7] p-2.5 rounded-xl text-xs font-bold" }, "\u0631\u062F \u0646\u0627\u0631\u064A \u0648\u062D\u0645\u0627\u0633\u064A \u{1F525} (+\u0645\u0639\u0646\u0648\u064A\u0627\u062A)"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    pressAnswer(q, "diplomatic", "\u0628\u0646\u062D\u062A\u0631\u0645 \u0643\u0644 \u0645\u0631\u0627\u0643\u0632 \u0627\u0644\u0634\u0628\u0627\u0628\u060C \u0648\u062A\u0631\u0643\u064A\u0632\u0646\u0627 \u0643\u0644\u0647 \u0641\u064A \u0627\u0644\u062A\u0645\u0631\u064A\u0646 \u0648\u0627\u0644\u0645\u0644\u0639\u0628 \u0648\u0628\u0633.", { conf: 5, morale: 1, rep: 1 });
+  }, className: "w-full min-h-[44px] bg-[#17492e] hover:bg-[#1d5a38] border border-[#4a8c5e] text-[#f7f3e7] p-2.5 rounded-xl text-xs font-bold" }, "\u0631\u062F \u062F\u0628\u0644\u0648\u0645\u0627\u0633\u064A \u0631\u0627\u064A\u0642 \u{1F91D} (+\u062B\u0642\u0629 \u0627\u0644\u0625\u062F\u0627\u0631\u0629)"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    pressAnswer(q, "silent", "\u0644\u0627 \u062A\u0639\u0644\u064A\u0642.. \u0627\u0644\u0643\u0648\u0631\u0629 \u0641\u064A \u0627\u0644\u0645\u0644\u0639\u0628 \u0645\u0634 \u0641\u064A \u0627\u0644\u062C\u0631\u0627\u064A\u062F!", { conf: -1, morale: -2, rep: -2 });
+  }, className: "w-full min-h-[44px] bg-[#17492e] hover:bg-[#1d5a38] border border-[#4a8c5e] text-[#f7f3e7] p-2.5 rounded-xl text-xs font-bold" }, "\u0627\u0637\u0646\u0634\u0647\u0645 (\u0644\u0627 \u062A\u0639\u0644\u064A\u0642) \u{1F60E}")) : /* @__PURE__ */ React.createElement("div", { className: "text-xs text-emerald-400 font-bold bg-emerald-950/30 p-2.5 rounded-xl border border-emerald-500/30" }, "\u2705 \u0631\u062F\u064A\u062A \u0639\u0644\u064A\u0647\u0645 \u0648\u0633\u0645\u0651\u0639\u062A \u0627\u0644\u0635\u0639\u064A\u062F \u0643\u0644\u0647!")))), pressLog.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "bg-slate-950 border border-slate-800 p-4 rounded-2xl space-y-2" }, /* @__PURE__ */ React.createElement("div", { className: "text-xs font-bold text-slate-400" }, "\u0623\u0631\u0634\u064A\u0641 \u062A\u0635\u0631\u064A\u062D\u0627\u062A\u0643 \u0641\u064A \u0627\u0644\u062C\u0631\u0627\u064A\u062F:"), pressLog.map((log, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "text-xs border-b border-slate-900 pb-2" }, /* @__PURE__ */ React.createElement("div", { className: "text-slate-400" }, "\u0627\u0644\u0633\u0624\u0627\u0644: ", log.q), /* @__PURE__ */ React.createElement("div", { className: "text-amber-400 font-bold" }, "\u062A\u0635\u0631\u064A\u062D\u0643: ", log.a))))), activeTab === "transfers" && /* @__PURE__ */ React.createElement("div", { className: "space-y-4" }, /* @__PURE__ */ React.createElement("div", { className: "bg-gradient-to-r from-amber-950/60 to-slate-900 border border-amber-500/40 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-start gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "text-3xl" }, marketFilterType === "staff_market" ? "\u{1F454}" : "\u{1F575}\uFE0F\u200D\u2642\uFE0F"), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-xs font-black text-amber-400" }, marketFilterType === "staff_market" ? "\u0633\u0648\u0642 \u0627\u0644\u062C\u0647\u0627\u0632 \u0627\u0644\u0641\u0646\u064A \u0648\u0627\u0644\u0625\u062F\u0627\u0631\u064A (\u062A\u0639\u0627\u0642\u062F\u0627\u062A \u0645\u0633\u062A\u0642\u0644\u0629 \u062A\u0645\u0627\u0645\u0627\u064B \u0639\u0646 \u0642\u0627\u0626\u0645\u0629 \u0644\u0627\u0639\u0628\u064A \u0627\u0644\u0641\u0631\u064A\u0642):" : "\u0633\u0645\u0633\u0627\u0631 \u0627\u0644\u0627\u0646\u062A\u0642\u0627\u0644\u0627\u062A \u0627\u0644\u0635\u0639\u064A\u062F\u064A (\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0627\u0646\u062A\u0642\u0627\u0644\u0627\u062A \u0627\u0644\u0639\u0627\u0645\u0629 \u0644\u062C\u0645\u064A\u0639 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645\u064A\u0646):"), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-200 mt-1" }, marketFilterType === "staff_market" ? "\u0647\u0630\u0627 \u0627\u0644\u0642\u0633\u0645 \u0645\u062E\u0635\u0635 \u0644\u0644\u062A\u0639\u0627\u0642\u062F \u0645\u0639 \u0627\u0644\u062C\u0647\u0627\u0632 \u0627\u0644\u0641\u0646\u064A \u0648\u0627\u0644\u0625\u062F\u0627\u0631\u064A \u0644\u0644\u0646\u0627\u062F\u064A \u0648\u0644\u0627 \u064A\u0631\u062A\u0628\u0637 \u0628\u062D\u062F \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0644\u0627\u0639\u0628\u064A\u0646." : agentMessage))), marketFilterType !== "staff_market" ? /* @__PURE__ */ React.createElement("span", { className: `px-3 py-1 rounded-full text-xs font-black border shrink-0 ${isSquadFull ? "bg-amber-500/20 text-amber-300 border-amber-500/40" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"}` }, "\u0642\u0627\u0626\u0645\u0629 \u0646\u0627\u062F\u064A\u0643: ", club.squad.length, "/", MAX_SQUAD_SIZE) : /* @__PURE__ */ React.createElement("span", { className: "px-3 py-1 rounded-full text-xs font-black border shrink-0 bg-sky-500/20 text-sky-300 border-sky-500/40" }, "\u062A\u0639\u0627\u0642\u062F \u0625\u062F\u0627\u0631\u064A \u0648\u0641\u0646\u064A \u0645\u0633\u062A\u0642\u0644 \u{1F454}")), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-2 bg-slate-900 p-3 rounded-2xl border border-slate-800" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-bold text-slate-400 ml-1" }, "\u062A\u0635\u0641\u064A\u0629 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0627\u0646\u062A\u0642\u0627\u0644\u0627\u062A:"), [
     { id: "all", label: `\u0627\u0644\u0643\u0644 (${marketPlayers.length})` },
     { id: "sale", label: "\u0645\u0639\u0631\u0648\u0636 \u0644\u0644\u0628\u064A\u0639 \u{1F4B8}" },
     { id: "loan", label: "\u0645\u0639\u0631\u0648\u0636 \u0644\u0644\u0625\u0639\u0627\u0631\u0629 \u{1F91D}" },
