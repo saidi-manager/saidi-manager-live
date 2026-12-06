@@ -18,7 +18,7 @@ jobs:
       - name: Fetch build
         run: |
           mkdir -p site
-          curl -fsSL -o site/index.html "https://github.com/user-attachments/files/35936368/2-saidi-v57-7602e579.html"
+          curl -fsSL -o site/index.html "https://github.com/user-attachments/files/35936441/3-saidi-v57-7602e579.html"
           stat -c%s site/index.html
           md5sum site/index.html
           test "$(stat -c%s site/index.html)" -eq 6459402
