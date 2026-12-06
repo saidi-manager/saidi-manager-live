@@ -1200,7 +1200,7 @@ const SAIDI_NEWS_IMAGES = [
 ];
 const buildTenTeamStandings = (userTeamName, userCoachName, userSquad, existingUsers = []) => {
   const baseTeams = [
-    { name: userTeamName || "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627", coach: userCoachName || "\u0627\u0644\u0643\u0627\u0628\u062A\u0646 \u0645\u062D\u0645\u062F \u0623\u062D\u0645\u062F", played: 0, won: 0, draw: 0, lost: 0, gf: 0, ga: 0, pts: 0, formation: "4-3-3", style: "\u0647\u062C\u0648\u0645 \u0646\u0627\u0631 \u0645\u0646 \u0627\u0644\u0623\u062C\u0646\u0627\u0628", squad: userSquad, isHuman: true }
+    { name: userTeamName || "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627", coach: userCoachName || "\u0627\u0644\u0643\u0627\u0628\u062A\u0646 \u0645\u062D\u0645\u062F \u0623\u062D\u0645\u062F", played: 0, won: 0, draw: 0, lost: 0, gf: 0, ga: 0, pts: 0, formation: "4-3-3", style: "\u0647\u062C\u0648\u0645 \u0646\u0627\u0631 \u0645\u0646 \u0627\u0644\u0623\u062C\u0646\u0627\u0628", squad: userSquad, isHuman: true }
   ];
   const usedNames = new Set(baseTeams.map((t) => t.name));
   existingUsers.filter(isRealCoachRecord).forEach((u) => {
@@ -1218,7 +1218,7 @@ const buildTenTeamStandings = (userTeamName, userCoachName, userSquad, existingU
         pts: 0,
         formation: "4-3-3",
         style: "\u0644\u0639\u0628 \u0631\u062C\u0648\u0644\u064A \u0648\u0645\u062A\u0648\u0627\u0632\u0646",
-        squad: u.squad || (u.youthCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" || u.youthCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627" ? generateDeshnaCitySquad() : generate25Players()),
+        squad: u.squad || (u.youthCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" || u.youthCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" ? generateDeshnaCitySquad() : generate25Players()),
         isHuman: true
       });
     }
@@ -2086,7 +2086,7 @@ const genSeededSquad = (teamName, strength) => {
     };
   });
 };
-const isDeshnaName = (n) => n === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" || n === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627";
+const isDeshnaName = (n) => n === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" || n === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627";
 const squadStrength = (squad) => {
   const s = (squad || []).filter((p) => (p.injuryMatches || 0) === 0).slice().sort((a, b) => b.rating - a.rating);
   const gk = s.find((p) => p.pos === "GK");
@@ -2332,7 +2332,7 @@ const buildLegacyCareer = (clubObj, tier, xp, matches) => {
   c.licenses = {};
   for (let t = 4; t >= (tier || 4); t--) c.licenses[LICENSE_FOR_TIER[t]] = { at: 0, legacy: true };
   c.contract = {
-    club: clubObj ? clubObj.name : "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627",
+    club: clubObj ? clubObj.name : "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627",
     governorate: clubObj ? clubObj.governorate : "\u0642\u0646\u0627",
     tier: tier || 4,
     weeklySalary: TIER_SALARY[tier || 4][0],
@@ -3111,7 +3111,7 @@ ABU_MANA_ALIASES.forEach((n) => {
 });
 const clubBadgeOf = (name) => CLUB_BADGES[String(name || "")] || null;
 const isAbuMana = (name) => ABU_MANA_ALIASES.indexOf(String(name || "")) >= 0;
-const DESHNA_ALIASES = ["\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627", "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627"];
+const DESHNA_ALIASES = ["\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627", "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627", "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627"];
 const DESHNA_BADGE = "";
 DESHNA_ALIASES.forEach((n) => {
   CLUB_BADGES[n] = DESHNA_BADGE;
@@ -8164,7 +8164,7 @@ function App() {
       );
     }
     return [
-      { id: 1, name: "\u0627\u0644\u0643\u0627\u0628\u062A\u0646 \u0645\u062D\u0645\u062F \u0623\u062D\u0645\u062F", email: ADMIN_EMAIL, pass: DEFAULT_ADMIN_PASS, governorate: "\u0642\u0646\u0627", youthCenter: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627", avatar: "\u{1F981}", banned: false, role: "admin" }
+      { id: 1, name: "\u0627\u0644\u0643\u0627\u0628\u062A\u0646 \u0645\u062D\u0645\u062F \u0623\u062D\u0645\u062F", email: ADMIN_EMAIL, pass: DEFAULT_ADMIN_PASS, governorate: "\u0642\u0646\u0627", youthCenter: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627", avatar: "\u{1F981}", banned: false, role: "admin" }
     ];
   });
   const [currentUser, setCurrentUser] = useState(() => {
@@ -8178,7 +8178,7 @@ function App() {
   const [inputPass, setInputPass] = useState("");
   const [recoveryEmail, setRecoveryEmail] = useState("");
   const [selectedGov, setSelectedGov] = useState("\u0642\u0646\u0627");
-  const [selectedCenter, setSelectedCenter] = useState("\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627");
+  const [selectedCenter, setSelectedCenter] = useState("\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627");
   const [club, setClub] = useState(() => {
     const savedClub = localStorage.getItem("saidi_club_data_v13");
     if (savedClub) {
@@ -8190,7 +8190,7 @@ function App() {
         } catch (e) {
         }
       }
-      if (parsed && (parsed.name === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" || parsed.name === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627")) {
+      if (parsed && (parsed.name === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" || parsed.name === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627")) {
         const hasNewDeshna = Array.isArray(parsed.squad) && parsed.squad.some((p) => p.name === "\u0633\u064A\u062F \u0641\u0624\u0627\u062F");
         if (!hasNewDeshna) {
           return { ...parsed, squad: generateDeshnaCitySquad() };
@@ -8199,7 +8199,7 @@ function App() {
       return parsed;
     }
     return {
-      name: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627",
+      name: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627",
       governorate: "\u0642\u0646\u0627",
       shortName: "DSH",
       badgeBg: LOGO_OPTIONS[0].bg,
@@ -8554,10 +8554,10 @@ setClub((c) => pushThreadMessage(c, { name: privateMessageModal.recipientName, c
       }
     }
     return [
-      { id: 101, tournamentId: "MAIN_LEAGUE", round: "\u0627\u0644\u062C\u0648\u0644\u0629 1", home: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627", away: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0642\u0646\u0627", scheduledAt: demoSlotIso("league", 0), status: "\u0645\u062C\u062F\u0648\u0644\u0629 \u0628\u0627\u0644\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0645\u064A\u0644\u0627\u062F\u064A \u23F3", score: "- vs -" },
-      { id: 102, tournamentId: "MAIN_LEAGUE", round: "\u0627\u0644\u062C\u0648\u0644\u0629 2", home: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0646\u062C\u0639 \u062D\u0645\u0627\u062F\u064A", away: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627", scheduledAt: demoSlotIso("league", 1), status: "\u0645\u062C\u062F\u0648\u0644\u0629 \u0628\u0627\u0644\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0645\u064A\u0644\u0627\u062F\u064A \u23F3", score: "- vs -" },
-      { id: 103, tournamentId: "MAIN_LEAGUE", round: "\u0627\u0644\u062C\u0648\u0644\u0629 3", home: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627", away: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0633\u0648\u0647\u0627\u062C", scheduledAt: demoSlotIso("league", 2), status: "\u0645\u062C\u062F\u0648\u0644\u0629 \u0628\u0627\u0644\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0645\u064A\u0644\u0627\u062F\u064A \u23F3", score: "- vs -" },
-      { id: 104, tournamentId: "MAIN_LEAGUE", round: "\u0627\u0644\u062C\u0648\u0644\u0629 4 (\u0627\u0644\u062E\u062A\u0627\u0645\u064A\u0629)", home: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627", away: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0623\u0633\u0648\u0627\u0646", scheduledAt: demoSlotIso("league", 3), status: "\u0645\u062C\u062F\u0648\u0644\u0629 \u0628\u0627\u0644\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0645\u064A\u0644\u0627\u062F\u064A \u23F3", score: "- vs -" }
+      { id: 101, tournamentId: "MAIN_LEAGUE", round: "\u0627\u0644\u062C\u0648\u0644\u0629 1", home: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627", away: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0642\u0646\u0627", scheduledAt: demoSlotIso("league", 0), status: "\u0645\u062C\u062F\u0648\u0644\u0629 \u0628\u0627\u0644\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0645\u064A\u0644\u0627\u062F\u064A \u23F3", score: "- vs -" },
+      { id: 102, tournamentId: "MAIN_LEAGUE", round: "\u0627\u0644\u062C\u0648\u0644\u0629 2", home: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0646\u062C\u0639 \u062D\u0645\u0627\u062F\u064A", away: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627", scheduledAt: demoSlotIso("league", 1), status: "\u0645\u062C\u062F\u0648\u0644\u0629 \u0628\u0627\u0644\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0645\u064A\u0644\u0627\u062F\u064A \u23F3", score: "- vs -" },
+      { id: 103, tournamentId: "MAIN_LEAGUE", round: "\u0627\u0644\u062C\u0648\u0644\u0629 3", home: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627", away: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0633\u0648\u0647\u0627\u062C", scheduledAt: demoSlotIso("league", 2), status: "\u0645\u062C\u062F\u0648\u0644\u0629 \u0628\u0627\u0644\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0645\u064A\u0644\u0627\u062F\u064A \u23F3", score: "- vs -" },
+      { id: 104, tournamentId: "MAIN_LEAGUE", round: "\u0627\u0644\u062C\u0648\u0644\u0629 4 (\u0627\u0644\u062E\u062A\u0627\u0645\u064A\u0629)", home: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627", away: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0623\u0633\u0648\u0627\u0646", scheduledAt: demoSlotIso("league", 3), status: "\u0645\u062C\u062F\u0648\u0644\u0629 \u0628\u0627\u0644\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0645\u064A\u0644\u0627\u062F\u064A \u23F3", score: "- vs -" }
     ];
   });
   const [leagueFinished, setLeagueFinished] = useState(() => {
@@ -9592,7 +9592,7 @@ ${impactNote}`
         id: "news_init_1",
         category: "\u0635\u062F\u0627\u0631\u0629 \u0627\u0644\u062F\u0648\u0631\u064A \u{1F525}",
         badge: "\u0639\u0627\u062C\u0644 \u0645\u0646 \u0627\u0644\u0642\u0647\u0648\u0629",
-        headline: `\u{1F6A8} \u0627\u0644\u0643\u0627\u0628\u062A\u0646 \u0645\u062D\u0645\u062F \u0623\u062D\u0645\u062F \u064A\u062A\u0631\u0628\u0639 \u0639\u0644\u0649 \u0642\u0645\u0629 \u0627\u0644\u062F\u0648\u0631\u064A \u0628\u0640 (\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627) \u0648\u064A\u0642\u0648\u0644 \u0644\u0644\u062E\u0635\u0648\u0645: \u0627\u0644\u0644\u064A \u0647\u064A\u0642\u0631\u0628 \u0645\u0646 \u0627\u0644\u0635\u062F\u0627\u0631\u0629 \u0647\u0646\u0636\u064A\u0641\u0647 \u0634\u0627\u064A \u062A\u0642\u064A\u0644!`,
+        headline: `\u{1F6A8} \u0627\u0644\u0643\u0627\u0628\u062A\u0646 \u0645\u062D\u0645\u062F \u0623\u062D\u0645\u062F \u064A\u062A\u0631\u0628\u0639 \u0639\u0644\u0649 \u0642\u0645\u0629 \u0627\u0644\u062F\u0648\u0631\u064A \u0628\u0640 (\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627) \u0648\u064A\u0642\u0648\u0644 \u0644\u0644\u062E\u0635\u0648\u0645: \u0627\u0644\u0644\u064A \u0647\u064A\u0642\u0631\u0628 \u0645\u0646 \u0627\u0644\u0635\u062F\u0627\u0631\u0629 \u0647\u0646\u0636\u064A\u0641\u0647 \u0634\u0627\u064A \u062A\u0642\u064A\u0644!`,
         jokeQuote: `\u062A\u0635\u0631\u064A\u062D \u0646\u0627\u0631\u064A \u0645\u0646 \u0627\u0644\u0643\u0648\u062A\u0634 \u0628\u0639\u062F \u0627\u0644\u062A\u0645\u0631\u064A\u0646: "\u0625\u062D\u0646\u0627 \u0628\u0646\u0644\u0639\u0628 \u0643\u0648\u0631\u0629 \u0635\u0639\u064A\u062F\u064A \u0628\u0627\u0644\u0646\u0628\u0648\u062A \u0648\u0627\u0644\u0641\u0646\u060C \u0648\u0627\u0644\u0644\u064A \u0646\u0641\u0633\u0647 \u0641\u064A \u0627\u0644\u0635\u062F\u0627\u0631\u0629 \u064A\u0633\u062A\u0646\u0649 \u0627\u0644\u0645\u0648\u0633\u0645 \u0627\u0644\u062C\u0627\u064A!"`,
         imageUrl: SAIDI_NEWS_IMAGES[0],
         time: formatShortGregorian((/* @__PURE__ */ new Date()).toISOString())
@@ -9680,7 +9680,7 @@ ${impactNote}`
         style: st.style || "\u0644\u0639\u0628 \u0631\u062C\u0648\u0644\u064A \u0648\u0645\u062A\u0648\u0627\u0632\u0646",
         badge: st.rank === 2 ? "\u{1F985}" : st.rank === 3 ? "\u{1F3FA}" : st.rank === 4 ? "\u{1F6E1}\uFE0F" : st.rank === 5 ? "\u{1F3DB}\uFE0F" : "\u{1F334}",
         status: `\u0627\u0644\u0645\u0631\u0643\u0632 #${st.rank} \u0641\u064A \u0627\u0644\u062F\u0648\u0631\u064A`,
-        squad: st.squad || (st.name === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" || st.name === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627" ? generateDeshnaCitySquad() : generate25Players())
+        squad: st.squad || (st.name === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" || st.name === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" ? generateDeshnaCitySquad() : generate25Players())
       });
     });
     friendlyOpponents.forEach((opp) => {
@@ -10286,7 +10286,7 @@ ${impactNote}`
                 pts: 0,
                 formation: "4-3-3",
                 style: "\u0644\u0639\u0628 \u0631\u062C\u0648\u0644\u064A \u0648\u0645\u062A\u0648\u0627\u0632\u0646",
-                squad: u.squad || (u.youthCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" || u.youthCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627" ? generateDeshnaCitySquad() : generate25Players()),
+                squad: u.squad || (u.youthCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" || u.youthCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" ? generateDeshnaCitySquad() : generate25Players()),
                 isHuman: true
               });
             }
@@ -10548,6 +10548,53 @@ ${impactNote}`
     } catch (e) {
     }
   }, [currentUser]);
+  useEffect(() => {
+    try {
+      const OLDN = SAIDI_OLD_CLUB_NAME;
+      const has = (x) => typeof x === "string" && x.indexOf(OLDN) > -1;
+      setClub((c) => c && has(c.name) ? { ...c, name: saidiFixName(c.name) } : c);
+      setCurrentUser((u) => u && has(u.youthCenter) ? { ...u, youthCenter: saidiFixName(u.youthCenter) } : u);
+      setCoachProfile((p) => {
+        if (!p) return p;
+        const nx = { ...p };
+        if (has(nx.clubName)) nx.clubName = saidiFixName(nx.clubName);
+        if (has(nx.teamName)) nx.teamName = saidiFixName(nx.teamName);
+        return nx;
+      });
+      setStandings((st) => {
+        if (!Array.isArray(st)) return st;
+        const idx = {};
+        const out = [];
+        st.forEach((t) => {
+          const row = t && has(t.name) ? { ...t, name: saidiFixName(t.name) } : t;
+          const kk = row && row.name;
+          if (!kk) { out.push(row); return; }
+          if (idx[kk]) { const at = idx[kk] - 1; const prev = out[at]; if (prev && (row.played || 0) > (prev.played || 0)) out[at] = row; return; }
+          idx[kk] = out.length + 1;
+          out.push(row);
+        });
+        return out;
+      });
+      setLeagueSchedule((sc) => Array.isArray(sc) ? sc.map((m) => ({ ...m, home: saidiFixName(m.home), away: saidiFixName(m.away) })) : sc);
+      setCupMatches((cm2) => Array.isArray(cm2) ? cm2.map((m) => ({ ...m, home: saidiFixName(m.home), away: saidiFixName(m.away) })) : cm2);
+      setRegisteredUsers((us) => Array.isArray(us) ? us.map((u) => { const n = { ...u }; if (has(n.youthCenter)) n.youthCenter = saidiFixName(n.youthCenter); if (has(n.club)) n.club = saidiFixName(n.club); return n; }) : us);
+      setCareer((c) => c ? saidiRenameClubDeep(c) : c);
+      setSaidiNewsFeed((nf) => Array.isArray(nf) ? nf.map((n) => { const o = { ...n }; ["headline", "body", "title", "category", "detail"].forEach((f) => { if (has(o[f])) o[f] = saidiFixName(o[f]); }); return o; }) : nf);
+      const saidiSweepStorage = () => {
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const kk = localStorage.key(i);
+            if (!kk || kk.indexOf("saidi") !== 0) continue;
+            const raw = localStorage.getItem(kk);
+            if (!raw || raw.indexOf(OLDN) < 0) continue;
+            localStorage.setItem(kk, raw.split(OLDN).join(SAIDI_NEW_CLUB_NAME));
+          }
+        } catch (e) { }
+      };
+      saidiSweepStorage();
+      [1500, 4000].forEach((ms) => setTimeout(saidiSweepStorage, ms));
+    } catch (e) { }
+  }, []);
   const handleCoachPhotoUpload = (e) => {
     const file = e.target.files && e.target.files[0];
     try { e.target.value = ""; } catch (err) { }
@@ -10802,7 +10849,7 @@ ${impactNote}`
       badgeIcon: adminConfig.customLogoIcon || "\u{1F334}",
       budget: NEW_PLAYER_STARTING_BUDGET,
       boardConfidence: 95,
-      squad: selectedCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" || selectedCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627" ? generateDeshnaCitySquad() : generate25Players()
+      squad: selectedCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" || selectedCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" ? generateDeshnaCitySquad() : generate25Players()
     };
     const updatedUsersList = [newU, ...registeredUsers];
     setRegisteredUsers(updatedUsersList);
@@ -10969,7 +11016,7 @@ ${impactNote}`
       return;
     }
     found = registeredUsers.find((u) => (u.email || "").toLowerCase() === authedEmail) || (firebaseReady && db ? await getDoc() : null);
-    if (!found && authedEmail === ADMIN_EMAIL.toLowerCase()) found = { id: 1, name: "\u0627\u0644\u0643\u0627\u0628\u062A\u0646 \u0645\u062D\u0645\u062F \u0623\u062D\u0645\u062F", email: ADMIN_EMAIL, governorate: "\u0642\u0646\u0627", youthCenter: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627", avatar: "\u{1F981}", banned: false, role: "admin" };
+    if (!found && authedEmail === ADMIN_EMAIL.toLowerCase()) found = { id: 1, name: "\u0627\u0644\u0643\u0627\u0628\u062A\u0646 \u0645\u062D\u0645\u062F \u0623\u062D\u0645\u062F", email: ADMIN_EMAIL, governorate: "\u0642\u0646\u0627", youthCenter: "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627", avatar: "\u{1F981}", banned: false, role: "admin" };
     if (!found) found = { id: Date.now(), name: ident, email: authedEmail, governorate: "", youthCenter: "\u0628\u062F\u0648\u0646 \u0646\u0627\u062F\u064A", avatar: "\u{1F981}", banned: false, role: "coach" };
     found = { ...found, pass: "" };
     setRegisteredUsers((prev) => prev.map((u) => (u.email || "").toLowerCase() === authedEmail ? { ...u, pass: "" } : u));
@@ -11071,7 +11118,7 @@ ${impactNote}`
           name: u.youthCenter,
           coach: u.name || "\u0645\u062F\u0631\u0628 \u0645\u0633\u062C\u0644",
           governorate: u.governorate || "\u0627\u0644\u0635\u0639\u064A\u062F",
-          squad: Array.isArray(u.squad) && u.squad.length > 0 ? u.squad : u.youthCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" || u.youthCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627" ? generateDeshnaCitySquad() : generate25Players()
+          squad: Array.isArray(u.squad) && u.squad.length > 0 ? u.squad : u.youthCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" || u.youthCenter === "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627" ? generateDeshnaCitySquad() : generate25Players()
         });
       }
     });
@@ -12496,8 +12543,19 @@ const [showMore, setShowMore] = useState(false);
     } catch (e) {
     }
   };
+  const SAIDI_OLD_CLUB_NAME = "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627";
+  const SAIDI_NEW_CLUB_NAME = "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627";
+  const saidiFixName = (v) => typeof v === "string" ? v.split(SAIDI_OLD_CLUB_NAME).join(SAIDI_NEW_CLUB_NAME) : v;
+  const saidiRenameClubDeep = (v) => {
+    if (typeof v === "string") return saidiFixName(v);
+    if (Array.isArray(v)) return v.map(saidiRenameClubDeep);
+    if (v && typeof v === "object") { const o = {}; Object.keys(v).forEach((kk) => { o[kk] = saidiRenameClubDeep(v[kk]); }); return o; }
+    return v;
+  };
   const applySave = (d) => {
     fixStaleTeamCount(d);
+    try { if (d) d = saidiRenameClubDeep(d); } catch (e) { }
+
     if (!d) return;
     try {
       const _mig = migrateSavedMoney(d.club, d.career);
@@ -15804,7 +15862,7 @@ window.__askNewPass = function () {
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
 </script>
-</body>
+<script>(function(){var O="\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u062F\u0634\u0646\u0627",N="\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0645\u062F\u064A\u0646\u0629 \u062F\u0634\u0646\u0627";setInterval(function(){try{var els=document.querySelectorAll(".sm-nav-club");for(var i=0;i<els.length;i++){var t=els[i].textContent||"";if(t.indexOf(O)>-1)els[i].textContent=t.split(O).join(N);}}catch(e){}},1200);})();</script></body>
 </html>
 
 
