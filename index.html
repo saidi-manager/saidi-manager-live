@@ -2754,9 +2754,9 @@ const stepMinute = (M) => {
     if (!M.sides[i].isUser) {
       if (M.min >= 55 && M.min % 8 === 0) runAISubs(M, i);
       if (M.min % 10 === 0) aiTactics(M, i);
-    } else if (M.userAuto) {
+    } else {
       if (M.min >= 55 && M.min % 8 === 0) runAISubs(M, i);
-      if (M.min % 10 === 0) aiTactics(M, i);
+      if (M.userAuto && M.min % 10 === 0) aiTactics(M, i);
     }
   });
   if (M.half === 1 && M.min >= lastMin) {
@@ -2879,7 +2879,7 @@ const ONB_STEPS = [
   { t: "\u0662) \u0627\u0644\u062A\u0634\u0643\u064A\u0644\u0629", b: "\u0645\u0646 \u062A\u0628\u0648\u064A\u0628 \u0627\u0644\u0641\u0631\u064A\u0642 \u062A\u0634\u0648\u0641 \u0627\u0644\u0644\u0627\u0639\u064A\u0628\u0629\u060C \u0627\u0644\u0644\u064A\u0627\u0642\u0629\u060C \u0648\u0627\u0644\u0645\u0631\u0627\u0643\u0632. \u0638\u0628\u0637 \u0627\u0644\u062A\u0634\u0643\u064A\u0644\u0629 \u0642\u0628\u0644 \u0623\u064A \u0645\u0627\u062A\u0634\u060C \u0645\u0634 \u0628\u0639\u062F\u0647.", go: "squad", goTxt: "\u0627\u0641\u062A\u062D \u0627\u0644\u0641\u0631\u064A\u0642" },
   { t: "\u0663) \u0627\u0644\u062E\u0632\u0646\u0629", b: "\u0627\u0644\u062E\u0632\u0646\u0629 \u0641\u0648\u0642 \u0639\u0644\u0649 \u0627\u0644\u064A\u0645\u064A\u0646. \u0645\u0646\u0647\u0627 \u062A\u0639\u0631\u0641 \u0641\u0644\u0648\u0633 \u0627\u0644\u0646\u0627\u062F\u064A\u060C \u0648\u0643\u0644 \u0635\u0631\u0641 \u0648\u0643\u0644 \u062F\u062E\u0644 \u0628\u064A\u062A\u0633\u062C\u0644 \u0641\u064A\u0647\u0627.", go: "money", goTxt: "\u0627\u0641\u062A\u062D \u0627\u0644\u062E\u0632\u0646\u0629" },
   { t: "\u0664) \u0642\u0647\u0648\u0629 \u0627\u0644\u0645\u0632\u0627\u064A\u062F\u0627\u062A", b: "\u0647\u0646\u0627 \u0627\u0644\u0633\u0648\u0642: \u062A\u0634\u062A\u0631\u064A\u060C \u062A\u0628\u064A\u0639\u060C \u0648\u062A\u062A\u0641\u0627\u0648\u0636 \u0639\u0644\u0649 \u0643\u0644 \u0635\u0641\u0642\u0629. \u0627\u0644\u0623\u0646\u062F\u064A\u0629 \u0627\u0644\u062A\u0627\u0646\u064A\u0629 \u0628\u062A\u0631\u062F \u0639\u0644\u064A\u0643 \u0641\u064A \u0628\u0631\u064A\u062F \u0627\u0644\u0646\u0627\u062F\u064A.", go: "transfers", goTxt: "\u0627\u0641\u062A\u062D \u0627\u0644\u0642\u0647\u0648\u0629" },
-  { t: "\u0665) \u0623\u0648\u0644 \u0645\u0627\u062A\u0634 \u0644\u064A\u0643", b: "\u064A\u0644\u0627 \u0646\u0644\u0639\u0628 \u0645\u0631\u0627\u0634\u0642\u0629 \u0648\u062F\u064A\u0629 \u0648\u0627\u062D\u062F\u0629. \u0645\u0643\u0627\u0641\u0623\u0629 \u0645\u0636\u0645\u0648\u0646\u0629 \u0663\u0660 \u0623\u0644\u0641 \u062C \u0645\u0633\u062A\u0646\u064A\u0627\u0643 \u0641\u064A \u0627\u0644\u062E\u0632\u0646\u0629 \u0628\u0639\u062F \u0635\u0627\u0641\u0631\u0629 \u0627\u0644\u0646\u0647\u0627\u064A\u0629.", go: "fixtures", goTxt: "\u0627\u0641\u062A\u062D \u0627\u0644\u0645\u0627\u062A\u0634" }
+  { t: "\u0665) \u0623\u0648\u0644 \u0645\u0627\u062A\u0634 \u0644\u064A\u0643", b: "\u064A\u0644\u0627 \u0646\u0644\u0639\u0628 \u0645\u0628\u0627\u0631\u0627\u0629 \u0648\u062F\u064A\u0629 \u0648\u0627\u062D\u062F\u0629. \u0645\u0643\u0627\u0641\u0623\u0629 \u0645\u0636\u0645\u0648\u0646\u0629 \u0663\u0660 \u0623\u0644\u0641 \u062C \u0645\u0633\u062A\u0646\u064A\u0627\u0643 \u0641\u064A \u0627\u0644\u062E\u0632\u0646\u0629 \u0628\u0639\u062F \u0635\u0627\u0641\u0631\u0629 \u0627\u0644\u0646\u0647\u0627\u064A\u0629.", go: "fixtures", goTxt: "\u0627\u0641\u062A\u062D \u0627\u0644\u0645\u0627\u062A\u0634" }
 ];
 const COACH_TIPS = {
   home_dashboard: "\u0627\u0628\u062F\u0623 \u0645\u0646 \u0627\u0644\u0645\u0627\u062A\u0634 \u0627\u0644\u062C\u0627\u064A\u060C \u0648\u0628\u0639\u062F\u0647\u0627 \u0638\u0628\u0637 \u0627\u0644\u062A\u0634\u0643\u064A\u0644\u0629.",
@@ -3820,6 +3820,20 @@ const Pitch3D = ({ frameRef, celebrate }) => {
           ctx.textAlign = "center";
           ctx.fillText(pp.num, q.x, shY + H * 0.27);
         }
+        if (pp.name && s > 9) {
+          const nmParts = String(pp.name).trim().split(/\s+/);
+          const shortName = nmParts.length > 1 ? nmParts[nmParts.length - 1] : nmParts[0];
+          if (shortName && shortName.length <= 14) {
+            const nmFont = Math.max(7, Math.round(s * 0.26));
+            ctx.font = `bold ${nmFont}px sans-serif`;
+            ctx.textAlign = "center";
+            ctx.lineWidth = Math.max(2, Math.round(nmFont * 0.45));
+            ctx.strokeStyle = "rgba(0,0,0,.68)";
+            ctx.strokeText(shortName, q.x, shY - H * 0.30);
+            ctx.fillStyle = "#f7f3e7";
+            ctx.fillText(shortName, q.x, shY - H * 0.30);
+          }
+        }
         if (pp.hasBall) {
           ctx.strokeStyle = "#fde047";
           ctx.lineWidth = 2;
@@ -3859,6 +3873,10 @@ const LiveMatchInner = ({ homeTeam, awayTeam, userSide, kind, title, needWinner,
   const mref = useRef(null);
   if (!mref.current) {
     mref.current = createMatch(homeTeam, awayTeam, { needWinner, neutral: kind === "national" });
+    try {
+      window.__smMatch = mref.current;
+    } catch (e) {
+    }
     mref.current.sides[userSide].isUser = true;
     mref.current.sides[1 - userSide].isUser = false;
   }
@@ -4749,10 +4767,10 @@ const Pitch3 = ({ frameRef, celebrate, onFail, weather, crowdColors, teamNames }
       scene.add(m);
       _banners.push(m);
     };
-    _addBanner(_chants[0], -18, 5.4, 40.6, Math.PI, 20, _homeBg, _homeBar);
-    _addBanner(_chants[1], 20, 5.4, 40.6, Math.PI, 18, "#101010");
-    _addBanner(_chants[2], -16, 5.4, -40.6, 0, 18, _homeBg, _homeBar);
-    _addBanner(_chants[3], 22, 5.4, -40.6, 0, 16, "#101010");
+
+
+
+
     const heads = new T.InstancedMesh(new T.SphereGeometry(0.2, 6, 5), new T.MeshLambertMaterial({ color: 16777215 }), crowdPos.length);
     const skinC = [13010498, 14262374, 9262372, 14724201, 7029795];
     crowdPos.forEach((c, i) => {
@@ -4767,10 +4785,34 @@ const Pitch3 = ({ frameRef, celebrate, onFail, weather, crowdColors, teamNames }
       const pole = new T.Mesh(new T.CylinderGeometry(0.5, 0.8, 40, 8), new T.MeshLambertMaterial({ color: 4674921 }));
       pole.position.set(x, 20, z);
       scene.add(pole);
-      const head = new T.Mesh(new T.BoxGeometry(9, 4, 1), new T.MeshBasicMaterial({ color: 16776166 }));
+      const head = new T.Mesh(new T.BoxGeometry(9, 4, 1), new T.MeshBasicMaterial({ color: 1118481 }));
       head.position.set(x, 41, z);
       head.lookAt(0, 0, 0);
       scene.add(head);
+      const lampT = (() => {
+        const c = document.createElement("canvas");
+        c.width = 128;
+        c.height = 64;
+        const g = c.getContext("2d");
+        g.fillStyle = "#1b1f1c";
+        g.fillRect(0, 0, 128, 64);
+        for (let r = 0; r < 3; r++) {
+          for (let q = 0; q < 8; q++) {
+            g.fillStyle = "#fffbe6";
+            g.fillRect(6 + q * 15, 8 + r * 18, 11, 12);
+          }
+        }
+        const t = new T.CanvasTexture(c);
+        t.needsUpdate = true;
+        return t;
+      })();
+      const lampM = new T.Mesh(new T.PlaneGeometry(8.4, 3.4), new T.MeshBasicMaterial({ map: lampT }));
+      lampM.position.set(x, 41, z);
+      lampM.lookAt(0, 0, 0);
+      const _dl = Math.hypot(x, z) || 1;
+      lampM.position.x += (0 - x) / _dl * 0.6;
+      lampM.position.z += (0 - z) / _dl * 0.6;
+      scene.add(lampM);
       const pl = new T.PointLight(16774096, 0.35, 160);
       pl.position.set(x * 0.8, 38, z * 0.8);
       scene.add(pl);
@@ -4864,7 +4906,33 @@ const Pitch3 = ({ frameRef, celebrate, onFail, weather, crowdColors, teamNames }
       _stripeMats[key] = m;
       return m;
     };
-    const makeFigure = (kit, skin, num, coach) => {
+    const makeNameLabel = (txt) => {
+  const pad = 10, fs = 44;
+  const c = document.createElement("canvas");
+  const m0 = c.getContext("2d");
+  m0.font = `bold ${fs}px sans-serif`;
+  const w = Math.ceil(m0.measureText(String(txt)).width) + pad * 2;
+  c.width = Math.max(32, w);
+  c.height = fs + pad * 2;
+  const ctx = c.getContext("2d");
+  ctx.font = `bold ${fs}px sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 9;
+  ctx.strokeStyle = "rgba(0,0,0,.78)";
+  ctx.strokeText(String(txt), c.width / 2, c.height / 2);
+  ctx.fillStyle = "#f7f3e7";
+  ctx.fillText(String(txt), c.width / 2, c.height / 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.minFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(c.width / 6200, c.height / 6200, 1);
+  sp.renderOrder = 999;
+  return sp;
+};
+const makeFigure = (kit, skin, num, coach) => {
       const root2 = new T.Group();
       const body = new T.Group();
       root2.add(body);
@@ -5198,7 +5266,6 @@ const Pitch3 = ({ frameRef, celebrate, onFail, weather, crowdColors, teamNames }
         const a = fr * (sd.ax === "x" ? 130 : 96);
         m.position.set(sd.dir[0] ? sd.dir[0] * d : a, h, sd.dir[1] ? sd.dir[1] * d : a);
         m.rotation.y = sd.dir[1] > 0 ? Math.PI : sd.dir[1] < 0 ? 0 : sd.dir[0] > 0 ? -Math.PI / 2 : Math.PI / 2;
-        scene.add(m);
       });
     });
     {
@@ -5227,11 +5294,9 @@ const Pitch3 = ({ frameRef, celebrate, onFail, weather, crowdColors, teamNames }
       const tifo = new T.Mesh(new T.PlaneGeometry(46, 8.6), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), side: T.DoubleSide }));
       tifo.position.set(0, 10.2, -49.2);
       tifo.rotation.x = -0.81;
-      scene.add(tifo);
       const t2 = tifo.clone();
       t2.position.set(0, 10.2, 49.2);
       t2.rotation.set(0.81, Math.PI, 0);
-      scene.add(t2);
     }
     const sprTex = (() => {
       const c = document.createElement("canvas");
@@ -5475,6 +5540,18 @@ const Pitch3 = ({ frameRef, celebrate, onFail, weather, crowdColors, teamNames }
             const kit = pp.kit;
             const fig = makeFigure(kit, skins[pp.key.length % 4 + (parseInt(pp.key.split("_")[1], 10) || 0) % 3 > 3 ? 0 : (parseInt(pp.key.split("_")[1], 10) || 0) % 4], pp.num, false);
             scene.add(fig.root);
+            try {
+              const nmParts = String(pp.name || "").trim().split(/\s+/).filter(Boolean);
+              let shortNm = nmParts.length > 1 ? nmParts[nmParts.length - 1] : nmParts[0];
+              if (!shortNm && pp.num != null) shortNm = String(pp.num);
+              if (shortNm && shortNm.length <= 14) {
+                const lb = makeNameLabel(shortNm);
+                lb.position.set(0, 2.62, 0);
+                lb.renderOrder = 9999;
+                fig.root.add(lb);
+              }
+            } catch (e) {
+            }
             o = S.pl[pp.key] = { fig, x: pp.x, y: pp.y, vx: 0, vy: 0, ph: Math.random() * 6, sp: 0, yaw: pp.si === 0 ? Math.PI / 2 : -Math.PI / 2, kitKey: kit.shirt };
             fig.root.position.set(pp.x - 52.5, 0, pp.y - 34);
           }
@@ -5825,7 +5902,7 @@ const Pitch3 = ({ frameRef, celebrate, onFail, weather, crowdColors, teamNames }
     };
   }, []);
   const camBtns = [["tv", "\u{1F4FA}"], ["wide", "\u{1F3DF}\uFE0F"], ["follow", "\u{1F3A5}"], ["coach", "\u{1F9D1}\u200D\u{1F3EB}"]];
-  return /* @__PURE__ */ React.createElement("div", { className: "relative w-full", style: { background: "#070b18" } }, /* @__PURE__ */ React.createElement("canvas", { ref: cvRef, className: "w-full block" }), /* @__PURE__ */ React.createElement("div", { className: "absolute left-2 bottom-9 flex gap-1", dir: "ltr" }, camBtns.map((c) => /* @__PURE__ */ React.createElement("button", { key: c[0], onClick: () => setCamMode(c[0]), className: `w-8 h-8 rounded-lg text-sm border ${camMode === c[0] ? "bg-[#24344f] border-white/40" : "bg-slate-900/80 border-slate-600"}` }, c[1]))), replayOn && /* @__PURE__ */ React.createElement("div", { className: "absolute top-10 left-1/2 -translate-x-1/2 bg-red-600 text-white text-xs font-black px-3 py-1 rounded-full animate-pulse pointer-events-none" }, "\u{1F3AC} \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0647\u062F\u0641"));
+  return /* @__PURE__ */ React.createElement("div", { className: "relative w-full", style: { background: "#070b18", paddingTop: "46px" } }, /* @__PURE__ */ React.createElement("canvas", { ref: cvRef, className: "w-full block" }), /* @__PURE__ */ React.createElement("div", { className: "absolute left-2 bottom-9 flex gap-1", dir: "ltr" }, camBtns.map((c) => /* @__PURE__ */ React.createElement("button", { key: c[0], onClick: () => setCamMode(c[0]), className: `w-8 h-8 rounded-lg text-sm border ${camMode === c[0] ? "bg-[#24344f] border-white/40" : "bg-slate-900/80 border-slate-600"}` }, c[1]))), replayOn && /* @__PURE__ */ React.createElement("div", { className: "absolute top-10 left-1/2 -translate-x-1/2 bg-red-600 text-white text-xs font-black px-3 py-1 rounded-full animate-pulse pointer-events-none" }, "\u{1F3AC} \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0647\u062F\u0641"));
 };
 const PitchView = (props) => {
   const [failed, setFailed] = useState(false);
@@ -6929,7 +7006,7 @@ class Choreo {
     });
   }
   frame(ads) {
-    return { direct: true, ch: this, ads, ball: { x: this.ball.x, y: this.ball.y, z: this.ball.z }, players: this.pl.map((o) => ({ key: o.key, si: o.si, x: o.x, y: o.y, num: o.num, kit: o.kit, hasBall: this.owner === o, tired: o.stam < 45, dive: o.dive, kick: o.kick })) };
+    return { direct: true, ch: this, ads, ball: { x: this.ball.x, y: this.ball.y, z: this.ball.z }, players: this.pl.map((o) => ({ key: o.key, si: o.si, x: o.x, y: o.y, num: o.num, name: o.name, kit: o.kit, hasBall: this.owner === o, tired: o.stam < 45, dive: o.dive, kick: o.kick })) };
   }
 }
 const fmtMoney = (n) => `${Number(n || 0).toLocaleString("en-US")} \u062C`;
@@ -9042,7 +9119,7 @@ ${impactNote}`
         id: `extra_${opp.id}`,
         category: "league",
         categoryLabel: "\u0646\u0627\u062F\u064A \u0635\u0639\u064A\u062F\u064A \u26BD",
-        status: "\u062C\u0627\u0647\u0632 \u0644\u0644\u0645\u0631\u0627\u0634\u0642\u0629"
+        status: "\u062C\u0627\u0647\u0632 \u0644\u0644\u0645\u0628\u0627\u0631\u0627\u0629"
       });
     });
     return combined;
@@ -11503,14 +11580,14 @@ const [showMore, setShowMore] = useState(false);
     const ug = uh ? res.goals[0] : res.goals[1], og = uh ? res.goals[1] : res.goals[0];
     const rev = calculateMatchdayRevenue(L.infrastructure, false);
     setClub((c) => ({ ...c, budget: c.budget + rev.totalMatchdayIncome, squad: updateSquadAfterMatch(c.squad, res.players[s.userSide], ug > og, ug < og) }));
-    recordFinancialTransaction("income", "\u0645\u0628\u0627\u0631\u064A\u0627\u062A", `\u0625\u064A\u0631\u0627\u062F \u0627\u0644\u0645\u0631\u0627\u0634\u0642\u0629 \u0627\u0644\u0648\u062F\u064A\u0629 \u0636\u062F ${s.opponentName}`, rev.totalMatchdayIncome);
+    recordFinancialTransaction("income", "\u0645\u0628\u0627\u0631\u064A\u0627\u062A", `\u0625\u064A\u0631\u0627\u062F \u0627\u0644\u0645\u0628\u0627\u0631\u0627\u0629 \u0627\u0644\u0648\u062F\u064A\u0629 \u0636\u062F ${s.opponentName}`, rev.totalMatchdayIncome);
     setCoachStats((st) => ({ ...st, matchesPlayed: st.matchesPlayed + 1, wins: st.wins + (ug > og ? 1 : 0), draws: st.draws + (ug === og ? 1 : 0), losses: st.losses + (ug < og ? 1 : 0) }));
     updateMissionProgress("match", 1);
     if (career && career.onb === 2) {
       const _bonus = 3e4;
       setClub((c) => ({ ...c, budget: c.budget + _bonus }));
       setCareer((c) => c ? { ...c, onb: 3 } : c);
-      pushClubMail("\u0634\u0646\u0637\u0629 \u0627\u0644\u0627\u0646\u0637\u0644\u0627\u0642\u0629 \u{1F381}", "\u{1F381} \u0645\u0643\u0627\u0641\u0623\u0629 \u0623\u0648\u0644 \u0645\u0627\u062A\u0634", `\u0645\u0628\u0631\u0648\u0643 \u0623\u0648\u0644 \u0645\u0631\u0627\u0633\u0642\u0629 \u064A\u0627 \u0643\u0648\u062A\u0634! \u0645\u0643\u0627\u0641\u0623\u0629 \u0645\u0636\u0645\u0648\u0646\u0629 +${_bonus.toLocaleString()} \u062C \u0646\u0632\u0644\u062A \u0627\u0644\u062E\u0632\u0646\u0629.`);
+      pushClubMail("\u0634\u0646\u0637\u0629 \u0627\u0644\u0627\u0646\u0637\u0644\u0627\u0642\u0629 \u{1F381}", "\u{1F381} \u0645\u0643\u0627\u0641\u0623\u0629 \u0623\u0648\u0644 \u0645\u0627\u062A\u0634", `\u0645\u0628\u0631\u0648\u0643 \u0623\u0648\u0644 \u0645\u0628\u0627\u0631\u0627\u0629 \u064A\u0627 \u0643\u0648\u062A\u0634! \u0645\u0643\u0627\u0641\u0623\u0629 \u0645\u0636\u0645\u0648\u0646\u0629 +${_bonus.toLocaleString()} \u062C \u0646\u0632\u0644\u062A \u0627\u0644\u062E\u0632\u0646\u0629.`);
     }
     pushClubMail("\u0646\u062A\u0627\u0626\u062C \u0627\u0644\u0645\u0628\u0627\u0631\u064A\u0627\u062A", `\u26BD \u0648\u062F\u064A\u0629: ${L.club.name} ${ug} - ${og} ${s.opponentName}`, `\u0627\u0646\u062A\u0647\u062A \u0627\u0644\u0645\u0628\u0627\u0631\u0627\u0629 \u0627\u0644\u0648\u062F\u064A\u0629 \u0628\u0646\u062A\u064A\u062C\u0629 ${ug} - ${og}. \u0627\u0644\u0625\u064A\u0631\u0627\u062F +${rev.totalMatchdayIncome.toLocaleString()} \u062C.`);
   };
@@ -11518,7 +11595,7 @@ const [showMore, setShowMore] = useState(false);
     const L = latest.current;
     const userTeam = buildUserTeam(L.club.squad, L.matchFormation, L.lineupIds);
     const opp = { name: opponent.teamName, formation: FORMATIONS_DB[opponent.formation] ? opponent.formation : "4-3-3", squad: opponent.squad && opponent.squad.length >= 11 ? opponent.squad : genSeededSquad(opponent.teamName, opponent.rating || 75), lineupIds: [], style: "balanced" };
-    setLiveSession({ kind: "friendly", matchId: 0, home: userTeam, away: opp, userSide: 0, needWinner: false, title: `\u0645\u0631\u0627\u0634\u0642\u0629 \u0648\u062F\u064A\u0629 \u0636\u062F ${opponent.teamName}`, opponentName: opponent.teamName, key: "fr" + Date.now() });
+    setLiveSession({ kind: "friendly", matchId: 0, home: userTeam, away: opp, userSide: 0, needWinner: false, title: `\u0645\u0628\u0627\u0631\u0627\u0629 \u0648\u062F\u064A\u0629 \u0636\u062F ${opponent.teamName}`, opponentName: opponent.teamName, key: "fr" + Date.now() });
   };
   const startCourse = (key) => {
     const L = latest.current;
@@ -12572,7 +12649,7 @@ const [showMore, setShowMore] = useState(false);
       },
       className: "bg-emerald-700 hover:bg-emerald-600 text-white font-black py-1.5 px-2 rounded-xl text-[10px] transition-all"
     },
-    "\u26BD \u0645\u0631\u0627\u0634\u0642\u0629 \u0648\u062F\u064A\u0629"
+    "\u26BD \u0645\u0628\u0627\u0631\u0627\u0629 \u0648\u062F\u064A\u0629"
   ), /* @__PURE__ */ React.createElement(
     "button",
     {
