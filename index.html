@@ -814,7 +814,18 @@ window.addEventListener("DOMContentLoaded",function(){
   all(); new MutationObserver(all).observe(document.body,{childList:true,subtree:true,characterData:true});
 });
 </script>
-<link rel="apple-touch-icon" href="app-192.png"><meta name="theme-color" content="#0a2418"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="مدرب الصعيد"></head>
+<link rel="apple-touch-icon" href="app-192.png"><meta name="theme-color" content="#0a2418"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="مدرب الصعيد"><style id="sa-btn-system">
+button.sa-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;border-radius:12px;font-weight:900;font-size:12px;line-height:1;padding:0 12px;min-height:38px!important;border:1.5px solid transparent;transition:transform .08s ease,filter .15s ease;position:relative;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+button.sa-btn:active{transform:scale(.97);filter:brightness(1.08)}
+button.sa-btn::after{content:"";position:absolute;left:50%;top:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
+button.sa-btn-xs{min-height:32px;font-size:11px;padding:0 10px;border-radius:10px}
+button.sa-btn-primary{background:linear-gradient(180deg,#f0d27a,#e8c66a)!important;color:#0a2418!important;border-color:#e8c66a!important;box-shadow:0 4px 12px rgba(232,198,106,.28)}
+button.sa-btn-secondary{background:rgba(18,58,38,.62)!important;color:#f7f3e7!important;border-color:#4a8c5e!important}
+button.sa-btn-danger{background:rgba(127,29,29,.35)!important;color:#fecaca!important;border-color:#dc2626!important}
+button.sa-btn-ghost{background:transparent;color:#b9cdbb;border-color:rgba(74,140,94,.5)}
+button.sa-btn[disabled]{opacity:.5;filter:grayscale(.4)}
+</style>
+</head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-24">
   <div id="root"></div>
   <script>
@@ -3881,13 +3892,13 @@ const Pitch3D = ({ frameRef, celebrate }) => {
         ctx.beginPath();
         ctx.arc(q.x + f * s * 0.02, shY - H * 0.12, H * 0.085, Math.PI, 0);
         ctx.fill();
-        if (pp.num != null && s > 9) {
+        if (pp.num != null && s > 5) {
           ctx.fillStyle = K.numCol;
-          ctx.font = `bold ${Math.max(7, Math.round(s * 0.3))}px sans-serif`;
+          ctx.font = `bold ${Math.max(8, Math.round(s * 0.34))}px sans-serif`;
           ctx.textAlign = "center";
           ctx.fillText(pp.num, q.x, shY + H * 0.27);
         }
-        if (pp.name && s > 9) {
+        if (pp.name && pp.hasBall && s > 6) {
           const nmParts = String(pp.name).trim().split(/\s+/);
           const shortName = nmParts.length > 1 ? nmParts[nmParts.length - 1] : nmParts[0];
           if (shortName && shortName.length <= 14) {
@@ -5046,10 +5057,14 @@ const makeFigure = (kit, skin, num, coach) => {
       sph(0.02, 1707786, -0.04, 1.83, 0.108, body);
       sph(0.02, 1707786, 0.04, 1.83, 0.108, body);
       if (!coach && num != null) {
-        const nm = new T.Mesh(new T.PlaneGeometry(0.3, 0.3), new T.MeshBasicMaterial({ map: numTexture(num, kit.numCol || "#fff"), transparent: true }));
+        const nmMat = new T.MeshBasicMaterial({ map: numTexture(num, kit.numCol || "#fff"), transparent: true });
+        const nm = new T.Mesh(new T.PlaneGeometry(0.34, 0.34), nmMat);
         nm.position.set(0, 1.3, -0.158);
         nm.rotation.y = Math.PI;
         body.add(nm);
+        const nmF = new T.Mesh(new T.PlaneGeometry(0.34, 0.34), nmMat);
+        nmF.position.set(0, 1.3, 0.16);
+        body.add(nmF);
       }
       const mkLimb = (px, py, isArm, side) => {
         const pv = new T.Group();
@@ -5642,6 +5657,8 @@ const makeFigure = (kit, skin, num, coach) => {
                 const lb = makeNameLabel(shortNm);
                 lb.position.set(0, 2.62, 0);
                 lb.renderOrder = 9999;
+                lb.visible = !!pp.hasBall;
+                fig.__lb = lb;
                 fig.root.add(lb);
               }
             } catch (e) {
@@ -5654,6 +5671,9 @@ const makeFigure = (kit, skin, num, coach) => {
           o.dive = pp.dive || 0;
           o.kit = pp.kit;
           o.si = pp.si;
+          o.nm = pp.name || "";
+          o.no = pp.num != null ? String(pp.num) : "";
+          if (o.fig && o.fig.__lb) o.fig.__lb.visible = !!pp.hasBall;
           const nx = lerp(o.x, pp.x, k), ny = lerp(o.y, pp.y, k);
           const ivx = (nx - o.x) / (dt || 0.016), ivy = (ny - o.y) / (dt || 0.016);
           o.vx = lerp(o.vx, ivx, 0.2);
@@ -5968,6 +5988,50 @@ const makeFigure = (kit, skin, num, coach) => {
       camera.lookAt(lx, ly, lz);
       renderer.render(scene, camera);
     };
+    try {
+      const _cvs = renderer.domElement;
+      if (_cvs && !_cvs.__saidiTap) {
+        _cvs.__saidiTap = 1;
+        _cvs.style.touchAction = "manipulation";
+        const _tag = document.createElement("div");
+        _tag.style.cssText = "position:fixed;display:none;z-index:99999;pointer-events:none;background:rgba(10,36,24,.94);border:1.5px solid #e8c66a;color:#f7f3e7;font-weight:900;font-size:13px;line-height:1.3;padding:5px 10px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.45);white-space:nowrap;transform:translate(-50%,-150%)";
+        document.body.appendChild(_tag);
+        let _tagT = 0;
+        const _showTag = (o, cx, cy) => {
+          const nm = (o && o.nm) || "";
+          const no = (o && o.no) || "";
+          if (!nm && !no) return;
+          _tag.textContent = nm + (no ? " \u2014 \u0631\u0642\u0645 " + no : "");
+          _tag.style.left = Math.round(cx) + "px";
+          _tag.style.top = Math.round(cy) + "px";
+          _tag.style.display = "block";
+          clearTimeout(_tagT);
+          _tagT = setTimeout(() => { _tag.style.display = "none"; }, 2600);
+        };
+        const _hit = (ev) => {
+          try {
+            const r = _cvs.getBoundingClientRect();
+            const pt = ev.changedTouches && ev.changedTouches[0] ? ev.changedTouches[0] : ev;
+            if (!pt || pt.clientX == null) return;
+            const mx = ((pt.clientX - r.left) / r.width) * 2 - 1;
+            const my = -(((pt.clientY - r.top) / r.height) * 2 - 1);
+            let best = null, bestD = 0.13;
+            const v = new T.Vector3();
+            Object.keys(S.pl || {}).forEach((k) => {
+              const o = S.pl[k];
+              if (!o || !o.fig) return;
+              v.set(o.fig.root.position.x, 1.85, o.fig.root.position.z);
+              v.project(camera);
+              if (v.z > 1 || v.z < -1) return;
+              const d = Math.hypot(v.x - mx, (v.y - my) * 0.72);
+              if (d < bestD) { bestD = d; best = o; }
+            });
+            if (best) _showTag(best, pt.clientX, pt.clientY);
+          } catch (e) { }
+        };
+        _cvs.addEventListener("pointerup", _hit);
+      }
+    } catch (e) { }
     raf = requestAnimationFrame(frame);
     const watch = setInterval(() => {
       const cel = celebRef.current;
@@ -9607,7 +9671,7 @@ ${impactNote}`
       combined.push({
         id: `league_${st.rank}`,
         category: "league",
-        categoryLabel: "\u0641\u0631\u064A\u0642 \u062F\u0648\u0631\u064A \u{1F3C6}",
+        categoryLabel: "\u0627\u0639\u0631\u0636 \u0641\u0631\u064a\u0642 \u0627\u0644\u062f\u0648\u0631\u064a \u{1F3C6}",
         coachName: st.coach,
         teamName: st.name,
         gov: "\u0627\u0644\u0635\u0639\u064A\u062F",
@@ -13152,7 +13216,7 @@ const [showMore, setShowMore] = useState(false);
       className: "bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 px-2 py-0.5 rounded-lg text-[10px] font-black transition-all",
       title: "\u0643\u0627\u0631\u062A \u0645\u0639\u0627\u064A\u0646\u0629 \u0627\u0644\u0645\u062F\u0631\u0628"
     },
-    "\u{1FAAA} \u0643\u0627\u0631\u062A \u0627\u0644\u0645\u062F\u0631\u0628"
+    "\u0627\u0639\u0631\u0636 \u0643\u0627\u0631\u062a \u0627\u0644\u0645\u062f\u0631\u0628"
   )), /* @__PURE__ */ React.createElement(
     "button",
     {
@@ -13160,7 +13224,7 @@ const [showMore, setShowMore] = useState(false);
       className: "mt-1.5 bg-purple-700 hover:bg-purple-600 text-white font-black px-3 py-1.5 rounded-xl text-[11px] shadow-md shadow-purple-950/60 border border-purple-400/30 transition-all inline-flex items-center gap-1"
     },
     /* @__PURE__ */ React.createElement("span", null, "\u{1F441}\uFE0F"),
-    /* @__PURE__ */ React.createElement("span", null, "\u0628\u064F\u0635 \u0639\u0644\u0649 \u0641\u0631\u0642\u0629 \u0627\u0644\u062E\u0635\u0645 \u0648\u0637\u0644\u0628 \u0644\u0627\u0639\u0628\u064A\u0646")
+    /* @__PURE__ */ React.createElement("span", null, "\u0627\u0639\u0631\u0636 \u0641\u0631\u0642\u0629 \u0627\u0644\u062e\u0635\u0645")
   )), /* @__PURE__ */ React.createElement("div", { className: "w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-700 to-indigo-950 border border-sky-400/40 flex items-center justify-center text-2xl shadow-lg shrink-0" }, currentOpponent.badge))), /* @__PURE__ */ React.createElement("div", { className: "bg-slate-950/80 border border-[#1b1b1b] px-4 py-3 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "text-xs font-bold text-slate-200 flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", null, "\u{1F4CB}"), /* @__PURE__ */ React.createElement("span", null, "\u062A\u0638\u0628\u064A\u0637 \u0627\u0644\u062A\u0634\u0643\u064A\u0644\u0629 \u0642\u0628\u0644 \u0623\u0648 \u0648\u0633\u0637 \u0627\u0644\u0645\u0627\u062A\u0634:")), /* @__PURE__ */ React.createElement(
     "button",
     {
@@ -13297,7 +13361,7 @@ const [showMore, setShowMore] = useState(false);
       className: "bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 px-2 py-0.5 rounded-lg text-[10px] font-black transition-all",
       title: "\u0643\u0627\u0631\u062A \u0645\u0639\u0627\u064A\u0646\u0629 \u0627\u0644\u0645\u062F\u0631\u0628"
     },
-    "\u{1FAAA} \u0643\u0627\u0631\u062A \u0627\u0644\u0645\u062F\u0631\u0628"
+    "\u0627\u0639\u0631\u0636 \u0643\u0627\u0631\u062a \u0627\u0644\u0645\u062f\u0631\u0628"
   )), /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-amber-400 font-bold" }, friend.club), /* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-emerald-400 mt-0.5" }, friend.status || "\u0645\u062A\u0635\u0644 \u0623\u0648\u0646\u0644\u0627\u064A\u0646 \u{1F7E2}")))), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-800" }, /* @__PURE__ */ React.createElement(
     "button",
     {
@@ -13351,7 +13415,7 @@ const [showMore, setShowMore] = useState(false);
         }),
         className: "bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 px-2 py-0.5 rounded-lg text-[10px] font-black transition-all"
       },
-      "\u{1FAAA} \u0643\u0627\u0631\u062A \u0627\u0644\u0645\u062F\u0631\u0628"
+      "\u0627\u0639\u0631\u0636 \u0643\u0627\u0631\u062a \u0627\u0644\u0645\u062f\u0631\u0628"
     )), /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-amber-400 font-bold" }, userCoach.youthCenter), /* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, "\u0645\u062D\u0627\u0641\u0638\u0629 ", userCoach.governorate)))), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80" }, /* @__PURE__ */ React.createElement(
       "button",
       {
@@ -13505,7 +13569,7 @@ const [showMore, setShowMore] = useState(false);
         onClick: () => openCoachPreviewCard({ coachName: mp.sellerCoach, teamName: mp.club }),
         className: "bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 px-1.5 py-0.2 rounded text-[9px] font-black"
       },
-      "\u{1FAAA} \u0643\u0627\u0631\u062A \u0627\u0644\u0645\u062F\u0631\u0628"
+      "\u0627\u0639\u0631\u0636 \u0643\u0627\u0631\u062a \u0627\u0644\u0645\u062f\u0631\u0628"
     ))), /* @__PURE__ */ React.createElement("span", { className: "bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-lg font-mono text-xs font-bold shrink-0" }, mp.rating)),
     /* @__PURE__ */ React.createElement("div", { className: "bg-slate-950 p-2.5 rounded-xl border border-slate-800/80 text-[11px] space-y-1" }, /* @__PURE__ */ React.createElement("div", { className: "flex justify-between" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-400" }, "\u0646\u0648\u0639 \u0627\u0644\u0639\u0631\u0636:"), /* @__PURE__ */ React.createElement("span", { className: `font-black ${mp.type === "loan" ? "text-sky-400" : mp.type === "free" ? "text-emerald-400" : "text-amber-400"}` }, mp.type === "loan" ? "\u0625\u0639\u0627\u0631\u0629 \u0644\u0645\u062F\u0629 \u0645\u0648\u0633\u0645 \u{1F91D}" : mp.type === "free" ? "\u0644\u0627\u0639\u0628 \u0645\u062C\u0627\u0646\u064A \u0628\u062F\u0648\u0646 \u0646\u0627\u062F\u064A \u{1F193}" : "\u0628\u064A\u0639 \u0646\u0647\u0627\u0626\u064A \u{1F4B8}")), /* @__PURE__ */ React.createElement("div", { className: "flex justify-between" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-400" }, mp.type === "loan" ? "\u0642\u064A\u0645\u0629 \u0627\u0644\u0625\u0639\u0627\u0631\u0629 \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629:" : "\u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u0645\u0637\u0644\u0648\u0628:"), /* @__PURE__ */ React.createElement("span", { className: "text-emerald-400 font-mono font-bold" }, (mp.type === "loan" ? mp.loanFee || mp.value : mp.value).toLocaleString(), " \u062C"))),
     mp.club === club.name ? /* @__PURE__ */ React.createElement("div", { className: "bg-amber-950/40 border border-amber-500/40 text-amber-300 text-center py-2 rounded-xl text-[11px] font-black" }, "\u{1F4E2} \u0644\u0627\u0639\u0628\u0643 \u0645\u0639\u0631\u0648\u0636 \u062D\u0627\u0644\u064A\u0627\u064B \u0623\u0645\u0627\u0645 \u062C\u0645\u064A\u0639 \u0645\u062F\u0631\u0628\u064A \u0627\u0644\u0644\u0639\u0628\u0629") : mp.type === "free" ? /* @__PURE__ */ React.createElement("button", { onClick: () => {
@@ -14214,7 +14278,7 @@ const [showMore, setShowMore] = useState(false);
         onClick: () => openCoachPreviewCard({ coachName: inspectedTeam.coach, teamName: inspectedTeam.name }),
         className: "bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 px-2 py-0.5 rounded-lg text-[10px] font-black"
       },
-      "\u{1FAAA} \u0643\u0627\u0631\u062A \u0627\u0644\u0645\u062F\u0631\u0628"
+      "\u0627\u0639\u0631\u0636 \u0643\u0627\u0631\u062a \u0627\u0644\u0645\u062f\u0631\u0628"
     ), /* @__PURE__ */ React.createElement("span", null, "\u2022 \u0627\u0644\u062E\u0637\u0629: ", /* @__PURE__ */ React.createElement("strong", { className: "text-amber-400" }, inspectedTeam.formation), " \u2022 \u0627\u0644\u0623\u0633\u0644\u0648\u0628: ", /* @__PURE__ */ React.createElement("strong", { className: "text-emerald-400" }, inspectedTeam.style)))), /* @__PURE__ */ React.createElement("button", { onClick: () => setInspectedTeam(null), className: "text-slate-400 hover:text-white text-xl font-bold" }, "\u2715")), !inspectedTeam.squad || !inspectedTeam.squad.length ? /* @__PURE__ */ React.createElement("div", { className: "text-[11px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2" }, "\u0642\u0627\u064A\u0645\u0629 \u0644\u0627\u0639\u064A\u0628\u0629 \u0627\u0644\u0641\u0631\u064A\u0642 \u062F\u0647 \u0645\u0634 \u0645\u062A\u0627\u062D\u0629 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u0628\u062A\u0638\u0647\u0631 \u0644\u0645\u0627 \u062A\u0644\u0639\u0628 \u0645\u0639\u0627\u0647\u0645 \u0645\u0627\u062A\u0634.") : /* @__PURE__ */ React.createElement("div", { className: "text-xs font-bold text-slate-400" }, "\u0642\u0627\u0626\u0645\u0629 \u0644\u0627\u0639\u0628\u064A \u0627\u0644\u062E\u0635\u0645 (\u0627\u0637\u0644\u0628 \u0634\u0631\u0627\u0621 \u0623\u0648 \u0625\u0639\u0627\u0631\u0629 \u0623\u064A \u0644\u0627\u0639\u0628 \u0645\u0628\u0627\u0634\u0631\u0629 \u0645\u0646 \u0635\u0627\u062D\u0628 \u0627\u0644\u0641\u0631\u0642\u0629):"), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-96 overflow-y-auto" }, (() => {
       const _rs = typeof REAL_SQUADS !== "undefined" ? REAL_SQUADS[inspectedTeam.name] : null;
       return _rs ? buildRealSquad(inspectedTeam.name, 70, _rs) : inspectedTeam.squad || [];
@@ -14287,7 +14351,7 @@ const [showMore, setShowMore] = useState(false);
       onClick: () => openCoachPreviewCard(currentOpponent),
       className: "bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 px-2 py-0.5 rounded-lg text-[10px] font-black"
     },
-    "\u{1FAAA} \u0643\u0627\u0631\u062A \u0627\u0644\u0645\u062F\u0631\u0628"
+    "\u0627\u0639\u0631\u0636 \u0643\u0627\u0631\u062a \u0627\u0644\u0645\u062f\u0631\u0628"
   ), /* @__PURE__ */ React.createElement("span", null, "\u2022 \u0627\u0644\u062E\u0637\u0629: ", /* @__PURE__ */ React.createElement("strong", { className: "text-amber-400" }, currentOpponent.formation), " \u2022 \u0627\u0644\u0642\u0648\u0629: ", /* @__PURE__ */ React.createElement("strong", { className: "text-emerald-400" }, currentOpponent.rating)))), /* @__PURE__ */ React.createElement("button", { onClick: () => setShowOpponentModal(false), className: "text-slate-400 hover:text-white text-xl font-bold" }, "\u2715")), /* @__PURE__ */ React.createElement("div", { className: "bg-slate-950 border border-slate-800 p-3 rounded-2xl text-xs text-slate-300" }, "\u{1F3AF} \u0623\u0633\u0644\u0648\u0628 \u0627\u0644\u0644\u0639\u0628 \u0627\u0644\u0645\u062A\u0648\u0642\u0639 \u0644\u0644\u062E\u0635\u0645: ", /* @__PURE__ */ React.createElement("strong", { className: "text-amber-300" }, currentOpponent.style), " \u2014 \u064A\u0645\u0643\u0646\u0643 \u0637\u0644\u0628 \u0634\u0631\u0627\u0621 \u0623\u0648 \u0625\u0639\u0627\u0631\u0629 \u0623\u064A \u0644\u0627\u0639\u0628 \u0645\u0646 \u0641\u0631\u0642\u0629 \u0627\u0644\u062E\u0635\u0645 \u0645\u0628\u0627\u0634\u0631\u0629."), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-96 overflow-y-auto" }, currentOpponent.squad.slice(0, 18).map((p, idx) => /* @__PURE__ */ React.createElement("div", { key: idx, className: "bg-slate-950 p-3 rounded-2xl border border-slate-800 flex items-center justify-between gap-2 text-xs" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-white font-bold flex items-center gap-1.5" }, /* @__PURE__ */ React.createElement("span", { className: "bg-blue-950 text-sky-300 font-mono text-[10px] px-1.5 py-0.5 rounded" }, p.shirtNumber), /* @__PURE__ */ React.createElement("span", null, p.name), /* @__PURE__ */ React.createElement("span", { className: "text-amber-400" }, "(", p.pos, ")")), /* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400 mt-1" }, "\u0627\u0644\u0642\u0648\u0629: ", /* @__PURE__ */ React.createElement("strong", { className: "text-emerald-400" }, p.rating), " \u2022 \u0627\u0644\u0642\u064A\u0645\u0629: ", /* @__PURE__ */ React.createElement("strong", { className: "text-amber-300" }, p.value.toLocaleString(), " \u062C"))), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-1 shrink-0" }, /* @__PURE__ */ React.createElement(
     "button",
     {
@@ -15517,6 +15581,47 @@ window.__askNewPass = function () {
   function sync() { if (location.hash === "#privacy") showPrivacy(); }
   window.addEventListener("hashchange", sync);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", sync); else sync();
+})();
+</script>
+<script id="sa-btn-stamper">
+(function(){
+  var DANGER=/(\u062d\u0630\u0641|\u0627\u062d\u0630\u0641|\u0627\u0645\u0633\u062d|\u062d\u0638\u0631|\u0627\u062d\u0638\u0631|\u062a\u0648\u0632\u064a\u0639|\u0637\u0631\u062f)/;
+  var PRIMARY=/(\u062d\u0641\u0638|\u062a\u0623\u0643\u064a\u062f|\u0627\u0628\u062f\u0623|\u0627\u0644\u0639\u0628|\u0627\u0634\u062a\u0631|\u0634\u0631\u0627\u0621|\u0627\u0646\u0636\u0645|\u062a\u0633\u062c\u064a\u0644)/;
+  function stamp(b){
+    try{
+      if(!b || b.nodeType!==1 || b.tagName!=='BUTTON') return;
+      if(b.dataset && b.dataset.saBtn==='1') return;
+      if(b.classList.contains('sa-btn')) { b.dataset.saBtn='1'; return; }
+      var t=(b.textContent||'').trim();
+      if(!t) return;
+      b.dataset.saBtn='1';
+      b.classList.add('sa-btn');
+      if(DANGER.test(t)) b.classList.add('sa-btn-danger');
+      else if(PRIMARY.test(t)) b.classList.add('sa-btn-primary');
+      else b.classList.add('sa-btn-secondary');
+    }catch(e){}
+  }
+  function sweep(root){
+    try{
+      if(!root) return;
+      if(root.tagName==='BUTTON') stamp(root);
+      if(root.querySelectorAll) root.querySelectorAll('button').forEach(stamp);
+    }catch(e){}
+  }
+  var run=function(){ sweep(document.body||document.documentElement); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', run); else run();
+  try{
+    new MutationObserver(function(muts){
+      for(var i=0;i<muts.length;i++){
+        var m=muts[i];
+        if(!m.addedNodes) continue;
+        for(var j=0;j<m.addedNodes.length;j++){
+          var n=m.addedNodes[j];
+          if(n && n.nodeType===1) sweep(n);
+        }
+      }
+    }).observe(document.documentElement,{childList:true,subtree:true});
+  }catch(e){}
 })();
 </script>
 </body>
