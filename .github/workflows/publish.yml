@@ -15,14 +15,15 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - name: Fetch build
+      - uses: actions/checkout@v4
+      - name: Stage and verify build
         run: |
           mkdir -p site
-          curl -fsSL -o site/index.html "https://github.com/user-attachments/files/35938510/2-v61-ec4469f4.html"
+          cp index.html site/index.html
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 6461324
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "322c12c13845a7eaaf4e82c5905d382c"
+          test "$(stat -c%s site/index.html)" -eq 6461426
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "549f0449f8bdba0b0087778e09b4ccb0"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
