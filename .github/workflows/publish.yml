@@ -18,11 +18,11 @@ jobs:
       - name: Fetch build
         run: |
           mkdir -p site
-          curl -fsSL -o site/index.html "https://github.com/user-attachments/files/35936441/3-saidi-v57-7602e579.html"
+          curl -fsSL -o site/index.html "https://github.com/user-attachments/files/35938510/2-v61-ec4469f4.html"
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 6459402
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "7a0452e02b070f0e5567452db82b8d3f"
+          test "$(stat -c%s site/index.html)" -eq 6461324
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "322c12c13845a7eaaf4e82c5905d382c"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
