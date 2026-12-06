@@ -1035,6 +1035,14 @@ try {
 } catch (e) {
   console.warn("Firebase init fallback:", e);
 }
+const SAIDI_HIDDEN_COACH_EMAILS = /* @__PURE__ */ new Set([]);
+const SAIDI_HIDDEN_COACH_DOMAINS = ["example.com"];
+const saidiIsHiddenCoachEmail = (mail) => {
+  const m = String(mail || "").toLowerCase().trim();
+  if (!m) return false;
+  if (SAIDI_HIDDEN_COACH_EMAILS.has(m)) return true;
+  return SAIDI_HIDDEN_COACH_DOMAINS.some((d) => m.endsWith("@" + d));
+};
 const FAKE_COACH_EMAILS = /* @__PURE__ */ new Set([
   "hagag@saidi.com",
   "khalaf@saidi.com",
@@ -1064,6 +1072,7 @@ const isRealCoachRecord = (u) => {
   const mail = (u.email || "").toLowerCase().trim();
   const nm = (u.name || "").trim();
   if (FAKE_COACH_EMAILS.has(mail)) return false;
+  if (saidiIsHiddenCoachEmail(mail)) return false;
   if (FAKE_COACH_NAMES.has(nm)) return false;
   return true;
 };
@@ -3043,7 +3052,7 @@ const pickWorldOpponent = () => {
   return { id: "world_" + c[0], category: "world", teamName: `${c[0]} (${c[1]})`, rating: c[2], formation: ["4-3-3", "4-4-2", "4-2-3-1"][Math.floor(Math.random() * 3)], squad: genSeededSquad("\u0639\u0627\u0644\u0645\u064A|" + c[0], c[2]) };
 };
 /* RELEASE SWITCHES - one place, all off by default. Nothing public ships until its switch is true. */
-const RELEASE = { coachCardShare: false };
+const RELEASE = { coachCardShare: true };
 const PRIMARY_NAV = ["home_dashboard", "squad", "tactics", "fixtures", "friendlies", "career", "daily"];
 const FREE_CLUB = { name: "\u0628\u062F\u0648\u0646 \u0646\u0627\u062F\u064A", governorate: "-", shortName: "---", badgeBg: "from-slate-600 to-slate-800", badgeIcon: "\u{1F9F3}", budget: 0, boardConfidence: 0, squad: [], isFree: true };
 const ABU_MANA_ALIASES = ["\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0623\u0628\u0648 \u0645\u0646\u0627\u0639 \u0628\u062D\u0631\u064A", "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0627\u0628\u0648\u0645\u0646\u0627\u0639", "\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628 \u0623\u0628\u0648 \u0645\u0646\u0627\u0639"];
@@ -7397,20 +7406,55 @@ const drawShareCard = async (d) => {
   g.fillText("\u062F\u0648\u0631\u064A \u0627\u0644\u0635\u0639\u064A\u062F \u2022 \u0643\u0631\u0629 \u0635\u0639\u064A\u062F\u064A\u0629 \u0628\u062C\u062F", W / 2, 1276);
   return cv;
 };
+const SAIDI_SHARE_URL = "https://saidi-manager.github.io/saidi-manager-live/";
+const SAIDI_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const saidiMakeInviteCode = (seedStr) => {
+  const src = String(seedStr || "saidi-coach");
+  let h = 2166136261;
+  for (let i = 0; i < src.length; i++) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  let out = "";
+  for (let i = 0; i < 6; i++) { h = Math.imul(h ^ (h >>> 13), 16777619) >>> 0; out += SAIDI_CODE_ALPHABET.charAt(h % SAIDI_CODE_ALPHABET.length); }
+  return out;
+};
+const saidiInviteCode = () => {
+  try {
+    const raw = localStorage.getItem("saidi_curr_user_v13");
+    const u = raw ? JSON.parse(raw) : null;
+    const profRaw = localStorage.getItem("saidi_coach_profile_v18");
+    const p = profRaw ? JSON.parse(profRaw) : null;
+    const seed = (u && (u.id || u.email)) || (p && p.name) || (u && u.name) || "saidi-coach";
+    return saidiMakeInviteCode(seed);
+  } catch (e) { return saidiMakeInviteCode("saidi-coach"); }
+};
+const saidiShareText = (code) => "\u062A\u0639\u0627\u0644\u0649 \u0646\u0627\u0641\u0633\u0646\u064A \u0641\u064A \u062F\u0648\u0631\u064A \u0627\u0644\u0635\u0639\u064A\u062F \u26BD " + SAIDI_SHARE_URL + " \u2014 \u0643\u0648\u062F\u064A: " + code;
+const saidiCopyText = async (txt) => {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(txt); return true; }
+  } catch (e) {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+    return true;
+  } catch (e) { return false; }
+};
 const shareCoachCard = async (d) => {
   try {
+    const _code = saidiInviteCode();
+    const _text = saidiShareText(_code);
     const cv = await drawShareCard(d);
     const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
     const file = new File([blob], "saidi-card.png", { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: "\u0643\u0627\u0631\u062A \u0627\u0644\u0645\u062F\u0631\u0628", text: "\u062A\u0639\u0627\u0644\u0649 \u0646\u0627\u0641\u0633\u0646\u064A \u0641\u064A \u062F\u0648\u0631\u064A \u0627\u0644\u0635\u0639\u064A\u062F \u26BD" });
+      await navigator.share({ files: [file], title: "\u0643\u0627\u0631\u062A \u0627\u0644\u0645\u062F\u0631\u0628", text: _text });
       return;
     }
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "saidi-card.png";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4e3);
+    if (navigator.share) {
+      await navigator.share({ title: "\u0643\u0627\u0631\u062A \u0627\u0644\u0645\u062F\u0631\u0628", text: _text });
+      return;
+    }
+    await saidiCopyText(_text);
+    alert("\u0627\u062A\u0646\u0633\u062E \u0627\u0644\u0644\u064A\u0646\u0643 \u0648\u0627\u0644\u0643\u0648\u062F \u2014 \u0627\u0628\u0639\u062A\u0647 \u0644\u0623\u0635\u062D\u0627\u0628\u0643");
   } catch (e) {
     console.log("share card error", e && e.message);
   }
@@ -9586,7 +9630,8 @@ ${impactNote}`
   }, []);
   const [tournamentEnrollments, setTournamentEnrollments] = useState(() => {
     const saved = localStorage.getItem("saidi_tour_enrollments_v1");
-    return saved ? JSON.parse(saved) : [];
+    const list = saved ? JSON.parse(saved) : [];
+    return (Array.isArray(list) ? list : []).filter((e) => e && !saidiIsHiddenCoachEmail(e.coachEmail));
   });
   const [cloudTransfersHistory, setCloudTransfersHistory] = useState(() => {
     const saved = localStorage.getItem("saidi_cloud_transfers_v1");
@@ -9822,7 +9867,7 @@ ${impactNote}`
     });
     const unsubEnrollments = db.collection("tournament_enrollments").onSnapshot((snap) => {
       const cloudEnrolls = [];
-      snap.forEach((doc) => cloudEnrolls.push({ id: doc.id, ...doc.data() }));
+      snap.forEach((doc) => { const _d = doc.data() || {}; if (!saidiIsHiddenCoachEmail(_d.coachEmail)) cloudEnrolls.push({ id: doc.id, ..._d }); });
       if (cloudEnrolls.length > 0) {
         setTournamentEnrollments((prev) => {
           const map = /* @__PURE__ */ new Map();
@@ -12365,7 +12410,7 @@ const [showMore, setShowMore] = useState(false);
       return `\u0644\u0639\u0628 ${m.played || 0} \u2022 \u0641\u0627\u0632 ${m.won || 0} \u2022 \u062A\u0639\u0627\u062F\u0644 ${m.draw || 0} \u2022 \u062E\u0633\u0631 ${m.lost || 0}`;
     })(),
     photo: coachProfile && coachProfile.photoUrl || null
-  }), style: { position: "fixed", left: 12, bottom: 86, zIndex: 60, width: 44, height: 44, borderRadius: 999, background: "#0e1524", border: "1px solid #1b2740", color: "#2185fe", fontSize: 18, cursor: "pointer", boxShadow: "0 8px 22px #0008" }, title: "\u0634\u0627\u0631\u0643 \u0643\u0627\u0631\u062A\u0643" }, "\u2934") : null, career && career.onb === 0 && career.phase === "employed" && /* @__PURE__ */ React.createElement(
+  }), style: { position: "fixed", left: 12, bottom: 86, zIndex: 60, width: 44, height: 44, borderRadius: 999, background: "#0e1524", border: "1px solid #1b2740", color: "#2185fe", fontSize: 18, cursor: "pointer", boxShadow: "0 8px 22px #0008" }, title: "\u0634\u0627\u0631\u0643 \u0643\u0627\u0631\u062A\u0643" }, "\u2934") : null, currentUser && career && career.phase === "employed" && RELEASE.coachCardShare === true ? /* @__PURE__ */ React.createElement("button", { onClick: async () => { const ok = await saidiCopyText(saidiShareText(saidiInviteCode())); alert(ok ? "\u0627\u062A\u0646\u0633\u062E \u0627\u0644\u0644\u064A\u0646\u0643 \u0648\u0627\u0644\u0643\u0648\u062F" : "\u0645\u0639\u0631\u0641\u0646\u0627\u0634 \u0646\u0646\u0633\u062E \u2014 \u0627\u0646\u0633\u062E\u0647 \u0628\u0625\u064A\u062F\u0643"); }, style: { position: "fixed", left: 64, bottom: 86, zIndex: 60, width: 44, height: 44, borderRadius: 999, background: "#0e1524", border: "1px solid #1b2740", color: "#e8c66a", fontSize: 16, cursor: "pointer", boxShadow: "0 8px 22px #0008" }, title: "\u0627\u0646\u0633\u062E \u0627\u0644\u0644\u064A\u0646\u0643 \u0648\u0627\u0644\u0643\u0648\u062F" }, "\u{1F4CB}") : null, career && career.onb === 0 && career.phase === "employed" && /* @__PURE__ */ React.createElement(
     OnbOverlay,
     {
       step: onbStep,
@@ -14963,6 +15008,21 @@ window.__askNewPass = function () {
   }
   window.addEventListener("DOMContentLoaded",wire);
   new MutationObserver(wire).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+
+<script>
+(function () {
+  var PAGE = '\n<div id="saidi-privacy-page" dir="rtl" style="position:fixed;inset:0;z-index:99999;background:#0a2418;color:#f7f3e7;overflow-y:auto;padding:22px 18px 40px;font-family:system-ui,-apple-system,\'Segoe UI\',Tahoma,sans-serif;line-height:1.9">\n  <div style="max-width:640px;margin:0 auto">\n    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px">\n      <h1 style="font-size:20px;font-weight:900;margin:0">سياسة الخصوصية — دوري أبطال الصعيد</h1>\n      <button onclick="document.getElementById(\'saidi-privacy-page\').remove();history.replaceState(null,\'\',\'#\');" style="background:#17492e;color:#e8c66a;border:1px solid #4a8c5e;border-radius:10px;padding:8px 12px;font-weight:800;font-size:12px;cursor:pointer">رجوع</button>\n    </div>\n    <p style="color:#b9cdbb;font-size:12px;margin:0 0 18px">آخر تحديث: 6 ديسمبر 2026</p>\n    <h2 style="font-size:15px;font-weight:900;color:#e8c66a;margin:18px 0 6px">١. البيانات اللي بنجمعها</h2>\n    <p style="font-size:13px;margin:0">الاسم، البريد الإلكتروني، كلمة السر (بتتخزن مشفّرة عند خدمة الحساب ومش بنشوفها)، المحافظة، وبيانات اللعب: النادي، التشكيل، النتائج، النقاط، والعملات داخل اللعبة.</p>\n    <h2 style="font-size:15px;font-weight:900;color:#e8c66a;margin:18px 0 6px">٢. بنستخدمها ليه</h2>\n    <p style="font-size:13px;margin:0">عشان الحساب يشتغل، وتقدمك يتحفظ ويتزامن لو غيّرت جهاز، وتظهر في ترتيب المدربين، ونعرف نحسّن اللعبة.</p>\n    <h2 style="font-size:15px;font-weight:900;color:#e8c66a;margin:18px 0 6px">٣. فين بتتخزن</h2>\n    <p style="font-size:13px;margin:0">بيانات الحساب والتقدم بتتخزن عند خدمة Firebase (تابعة لـGoogle) على السحابة، وكمان نسخة محلية على جهازك عشان اللعبة تشتغل من غير إنترنت.</p>\n    <h2 style="font-size:15px;font-weight:900;color:#e8c66a;margin:18px 0 6px">٤. مين بيشوفها</h2>\n    <p style="font-size:13px;margin:0">المدربين التانيين بيشوفوا اسمك، ناديك، محافظتك، وترتيبك ونقاطك بس. بريدك الإلكتروني وكلمة السر مش بيظهروا لأي لاعب. إحنا مش بنبيع بياناتك ولا بنشاركها مع أي طرف تاني غير الخدمات اللي بتشغّل اللعبة.</p>\n    <h2 style="font-size:15px;font-weight:900;color:#e8c66a;margin:18px 0 6px">٥. الإعلانات</h2>\n    <p style="font-size:13px;margin:0">النسخة الحالية مفيهاش إعلانات. لو اتضافت إعلانات في المستقبل، الصفحة دي هتتحدّث قبل التشغيل.</p>\n    <h2 style="font-size:15px;font-weight:900;color:#e8c66a;margin:18px 0 6px">٦. مدة الاحتفاظ وحذف الحساب</h2>\n    <p style="font-size:13px;margin:0">بياناتك بتفضل محفوظة طول ما الحساب موجود. لو عايز تحذف حسابك وبياناتك، ابعت طلب من بريدك المسجّل وهنمسح بياناتك خلال مدة معقولة.</p>\n    <h2 style="font-size:15px;font-weight:900;color:#e8c66a;margin:18px 0 6px">٧. الأطفال</h2>\n    <p style="font-size:13px;margin:0">اللعبة مش موجهة لأقل من 13 سنة، ومش بنجمع بيانات عن قصد من الأطفال.</p>\n    <h2 style="font-size:15px;font-weight:900;color:#e8c66a;margin:18px 0 6px">٨. التواصل</h2>\n    <p style="font-size:13px;margin:0">لأي سؤال عن الخصوصية أو لحذف بياناتك: <span dir="ltr" style="display:inline-block">t3almkolgded@gmail.com</span></p>\n  </div>\n</div>\n';
+  function showPrivacy() {
+    if (document.getElementById("saidi-privacy-page")) return;
+    var wrap = document.createElement("div");
+    wrap.innerHTML = PAGE.trim();
+    document.body.appendChild(wrap.firstElementChild);
+  }
+  function sync() { if (location.hash === "#privacy") showPrivacy(); }
+  window.addEventListener("hashchange", sync);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", sync); else sync();
 })();
 </script>
 </body>
