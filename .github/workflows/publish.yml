@@ -24,7 +24,7 @@ jobs:
           stat -c%s site/index.html
           md5sum site/index.html
           test "$(stat -c%s site/index.html)" -eq 4301375
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "433483ec0ce32addd56321f995130663"
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "59cd3b104a863d32018a3c5341c10065"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
