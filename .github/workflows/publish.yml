@@ -20,11 +20,11 @@ jobs:
         run: |
           mkdir -p site
           cp index.html site/index.html
-          cp manifest.json app-512.png app-192.png site/
+          cp manifest.json app-512.png app-192.png version.json site/
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 6949631
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "5515e97d3ea41e6a83d9cc5de8a72796"
+          test "$(stat -c%s site/index.html)" -eq 7113121
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "11fd5270f5437b5f213c52d198c424fb"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
