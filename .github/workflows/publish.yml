@@ -25,8 +25,8 @@ jobs:
           for a in manifest.json app-512.png app-192.png version.json; do [ -f "$a" ] && cp "$a" site/; done || true
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 1637335
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "c990ab911233b41bfdaf76093b03cf00"
+          test "$(stat -c%s site/index.html)" -eq 1650917
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "6fea821591247676fc24fe5f9a7d3974"
           stat -c%s site/saidi-audio-comm.js
           md5sum site/saidi-audio-comm.js
           test "$(stat -c%s site/saidi-audio-comm.js)" -eq 1103147
