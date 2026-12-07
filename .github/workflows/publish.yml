@@ -20,11 +20,21 @@ jobs:
         run: |
           mkdir -p site
           cp index.html site/index.html
-          cp manifest.json app-512.png app-192.png version.json site/
+          cp saidi-audio-comm.js site/saidi-audio-comm.js
+          cp saidi-audio-elder.js site/saidi-audio-elder.js
+          for a in manifest.json app-512.png app-192.png; do [ -f "$a" ] && cp "$a" site/; done || true
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 4314638
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "b8cba4ea76053f898efd646171ab69ee"
+          test "$(stat -c%s site/index.html)" -eq 1592689
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "4c2e3b7b3aabfcf64b6e797b3a5facda"
+          stat -c%s site/saidi-audio-comm.js
+          md5sum site/saidi-audio-comm.js
+          test "$(stat -c%s site/saidi-audio-comm.js)" -eq 1103147
+          test "$(md5sum site/saidi-audio-comm.js | cut -d' ' -f1)" = "ed42793cbfae30fcda79f961c22d4841"
+          stat -c%s site/saidi-audio-elder.js
+          md5sum site/saidi-audio-elder.js
+          test "$(stat -c%s site/saidi-audio-elder.js)" -eq 1623141
+          test "$(md5sum site/saidi-audio-elder.js | cut -d' ' -f1)" = "e57732f20c1ce481c895e41e73ccb552"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
