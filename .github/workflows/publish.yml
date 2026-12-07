@@ -28,12 +28,12 @@ jobs:
           for a in manifest.json app-512.png app-192.png version.json; do [ -f "$a" ] && cp "$a" site/; done || true
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 2572563
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "1b7ea7fafcc99aafca1ba47840f3b5f0"
+          test "$(stat -c%s site/index.html)" -eq 2576202
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "60437f2b5d81bd9fb40a55e30d7660b0"
           stat -c%s site/sw.js
           md5sum site/sw.js
-          test "$(stat -c%s site/sw.js)" -eq 2627
-          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "05ce076334c91347715b5b673963f410"
+          test "$(stat -c%s site/sw.js)" -eq 3185
+          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "9414c80a0bba32fde183b47981fa8ef7"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 674
@@ -41,7 +41,7 @@ jobs:
           stat -c%s site/build-manifest.json
           md5sum site/build-manifest.json
           test "$(stat -c%s site/build-manifest.json)" -eq 961
-          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "7c169943f7fd82144bc7ee3653d8463b"
+          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "8b69a395586ed62dfb53fc8e25251157"
           stat -c%s site/saidi-audio-comm.js
           md5sum site/saidi-audio-comm.js
           test "$(stat -c%s site/saidi-audio-comm.js)" -eq 1103147
