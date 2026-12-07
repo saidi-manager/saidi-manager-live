@@ -22,7 +22,7 @@ jobs:
           cp index.html site/index.html
           cp saidi-audio-comm.js site/saidi-audio-comm.js
           cp saidi-audio-elder.js site/saidi-audio-elder.js
-          for a in manifest.json app-512.png app-192.png; do [ -f "$a" ] && cp "$a" site/; done || true
+          for a in manifest.json app-512.png app-192.png version.json; do [ -f "$a" ] && cp "$a" site/; done || true
           stat -c%s site/index.html
           md5sum site/index.html
           test "$(stat -c%s site/index.html)" -eq 1593358
