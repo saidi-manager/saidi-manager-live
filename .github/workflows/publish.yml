@@ -64,12 +64,12 @@ jobs:
           test "$(md5sum site/assets/firebase-auth-compat.js | cut -d' ' -f1)" = "9d5e3f12123510bebb0dce94fc5b28b8"
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 2582554
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "9374279215872be46bee0ed18b180c24"
+          test "$(stat -c%s site/index.html)" -eq 2582502
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "1d509f280d181e86db3a79a3c8d5d492"
           stat -c%s site/sw.js
           md5sum site/sw.js
-          test "$(stat -c%s site/sw.js)" -eq 4432
-          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "9279dd263ca152b16e8081477bcbe658"
+          test "$(stat -c%s site/sw.js)" -eq 4440
+          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "dbf497293aa71182102c9bfc38470792"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 674
@@ -85,7 +85,7 @@ jobs:
           stat -c%s site/build-manifest.json
           md5sum site/build-manifest.json
           test "$(stat -c%s site/build-manifest.json)" -eq 1998
-          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "968f4ddf1fe7b1dc33a95655abd988df"
+          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "c1b37644b53e32648834b4c9a530568b"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
