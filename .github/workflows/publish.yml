@@ -37,6 +37,7 @@ jobs:
           cp manifest.json site/manifest.json
           cp build-manifest.json site/build-manifest.json
           cp saidi-audio-comm.js site/saidi-audio-comm.js
+          cp saidi-name-tts.js site/saidi-name-tts.js
           for a in manifest.json app-512.png app-192.png version.json; do [ -f "$a" ] && cp "$a" site/; done || true
           stat -c%s site/assets/firebase-app-compat.js
           md5sum site/assets/firebase-app-compat.js
@@ -84,24 +85,28 @@ jobs:
           test "$(md5sum site/assets/three.min.js | cut -d' ' -f1)" = "bc138621ece88793eb711a9e967b273a"
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 2706979
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "4bdee367c0028458d122c7a2651cff8e"
+          test "$(stat -c%s site/index.html)" -eq 2707972
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "49f823b84b38c1e1a43a9e0f8c98c03b"
           stat -c%s site/sw.js
           md5sum site/sw.js
           test "$(stat -c%s site/sw.js)" -eq 4562
-          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "4b3c1f4ca833204472da40c840616637"
+          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "68da7de498a63d898a8e13e4ba31d976"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 674
           test "$(md5sum site/manifest.json | cut -d' ' -f1)" = "c6e364e1e3bcbbdc0a7d12d8cf3ceb28"
           stat -c%s site/build-manifest.json
           md5sum site/build-manifest.json
-          test "$(stat -c%s site/build-manifest.json)" -eq 2498
-          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "c2d5bc069f7c3d5e736a3b42bb80f01d"
+          test "$(stat -c%s site/build-manifest.json)" -eq 2615
+          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "1616c2f864807fa393004436af6f145a"
           stat -c%s site/saidi-audio-comm.js
           md5sum site/saidi-audio-comm.js
           test "$(stat -c%s site/saidi-audio-comm.js)" -eq 1658392
           test "$(md5sum site/saidi-audio-comm.js | cut -d' ' -f1)" = "71f4c9dffbe180cf6603f8386c300fec"
+          stat -c%s site/saidi-name-tts.js
+          md5sum site/saidi-name-tts.js
+          test "$(stat -c%s site/saidi-name-tts.js)" -eq 5319
+          test "$(md5sum site/saidi-name-tts.js | cut -d' ' -f1)" = "70d50763ef1598015983e5fdf6722592"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
