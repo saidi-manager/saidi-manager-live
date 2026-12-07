@@ -20,9 +20,14 @@ jobs:
         run: |
           mkdir -p site
           mkdir -p site/assets
+          mkdir -p site/assets/news
           cp assets/firebase-app-compat.js site/assets/firebase-app-compat.js
           cp assets/firebase-auth-compat.js site/assets/firebase-auth-compat.js
           cp assets/firebase-firestore-compat.js site/assets/firebase-firestore-compat.js
+          cp assets/news/coach.webp site/assets/news/coach.webp
+          cp assets/news/injury.webp site/assets/news/injury.webp
+          cp assets/news/result.webp site/assets/news/result.webp
+          cp assets/news/transfer.webp site/assets/news/transfer.webp
           cp assets/react-dom.production.min.js site/assets/react-dom.production.min.js
           cp assets/react.production.min.js site/assets/react.production.min.js
           cp assets/tailwind.js site/assets/tailwind.js
@@ -45,6 +50,22 @@ jobs:
           md5sum site/assets/firebase-firestore-compat.js
           test "$(stat -c%s site/assets/firebase-firestore-compat.js)" -eq 341174
           test "$(md5sum site/assets/firebase-firestore-compat.js | cut -d' ' -f1)" = "4d18cdeaed10bfafe9bcb4dc685a9bd9"
+          stat -c%s site/assets/news/coach.webp
+          md5sum site/assets/news/coach.webp
+          test "$(stat -c%s site/assets/news/coach.webp)" -eq 10608
+          test "$(md5sum site/assets/news/coach.webp | cut -d' ' -f1)" = "2a89d38fdbe268c16e1416ccb185bfc2"
+          stat -c%s site/assets/news/injury.webp
+          md5sum site/assets/news/injury.webp
+          test "$(stat -c%s site/assets/news/injury.webp)" -eq 16180
+          test "$(md5sum site/assets/news/injury.webp | cut -d' ' -f1)" = "5f2af05b5cf33992298be29a9762e780"
+          stat -c%s site/assets/news/result.webp
+          md5sum site/assets/news/result.webp
+          test "$(stat -c%s site/assets/news/result.webp)" -eq 19380
+          test "$(md5sum site/assets/news/result.webp | cut -d' ' -f1)" = "6e51bbf8a3d6e75111cefdc43086fca2"
+          stat -c%s site/assets/news/transfer.webp
+          md5sum site/assets/news/transfer.webp
+          test "$(stat -c%s site/assets/news/transfer.webp)" -eq 13942
+          test "$(md5sum site/assets/news/transfer.webp | cut -d' ' -f1)" = "0c347d5c9e432f1f6ed684e0087e0587"
           stat -c%s site/assets/react-dom.production.min.js
           md5sum site/assets/react-dom.production.min.js
           test "$(stat -c%s site/assets/react-dom.production.min.js)" -eq 131835
@@ -63,20 +84,20 @@ jobs:
           test "$(md5sum site/assets/three.min.js | cut -d' ' -f1)" = "bc138621ece88793eb711a9e967b273a"
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 2662281
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "2f65d8b09a317e17ddbad5537952c450"
+          test "$(stat -c%s site/index.html)" -eq 2662282
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "29f75ae5c0e25cc4cab6092cc658227c"
           stat -c%s site/sw.js
           md5sum site/sw.js
-          test "$(stat -c%s site/sw.js)" -eq 4440
-          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "dbf497293aa71182102c9bfc38470792"
+          test "$(stat -c%s site/sw.js)" -eq 4561
+          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "f223b59ba1028e22a8345a3863d526f8"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 674
           test "$(md5sum site/manifest.json | cut -d' ' -f1)" = "c6e364e1e3bcbbdc0a7d12d8cf3ceb28"
           stat -c%s site/build-manifest.json
           md5sum site/build-manifest.json
-          test "$(stat -c%s site/build-manifest.json)" -eq 1903
-          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "ac08a5b2a0bbee96839a499165fee625"
+          test "$(stat -c%s site/build-manifest.json)" -eq 2498
+          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "3959a13c4ff0430e74f1d17145838eff"
           stat -c%s site/saidi-audio-comm.js
           md5sum site/saidi-audio-comm.js
           test "$(stat -c%s site/saidi-audio-comm.js)" -eq 1658392
