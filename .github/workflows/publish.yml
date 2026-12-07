@@ -40,8 +40,8 @@ jobs:
           test "$(md5sum site/manifest.json | cut -d' ' -f1)" = "c6e364e1e3bcbbdc0a7d12d8cf3ceb28"
           stat -c%s site/build-manifest.json
           md5sum site/build-manifest.json
-          test "$(stat -c%s site/build-manifest.json)" -eq 634
-          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "5525b0c11d820db025a12f4a8073e845"
+          test "$(stat -c%s site/build-manifest.json)" -eq 961
+          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "4aad35be8238e6d4068b64cd83d80499"
           stat -c%s site/saidi-audio-comm.js
           md5sum site/saidi-audio-comm.js
           test "$(stat -c%s site/saidi-audio-comm.js)" -eq 1103147
