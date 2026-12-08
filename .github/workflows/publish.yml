@@ -925,11 +925,11 @@ jobs:
           stat -c%s site/build-manifest.json
           md5sum site/build-manifest.json
           test "$(stat -c%s site/build-manifest.json)" -eq 28352
-          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "c33e7c4151a46346367dc1cace09d863"
+          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "f4f2b680f9869f5e6fd9a7b7003f638e"
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 1888230
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "26a9b41bf84c97c00843a987c679cb59"
+          test "$(stat -c%s site/index.html)" -eq 1895856
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "9d377722207387a5f08b6e0e9814aea8"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 897
