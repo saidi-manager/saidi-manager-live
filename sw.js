@@ -1,11 +1,11 @@
-/* مدرب الصعيد — service worker v51
+/* مدرب الصعيد — service worker v61
    1) index.html: network-first بمهلة 3 ثواني — لو الشبكة ما ردّتش بنخدم الكاش فورًا
       والتحديث بيكمل في الخلفية. لو الشبكة فشلت (أوفلاين) بنخدم الكاش.
    2) باقي الأصول: cache-first.
    3) أول ما نسخة جديدة تاخد السيطرة بنبعت للصفحات SAIDI_SW_UPDATED،
       والصفحة هي اللي تقرر وقت الريفريش (مش أثناء ماتش، ولا وهي مش ظاهرة).
    4) version.json شبكة دايمًا، وممنوع يتخزن. */
-const CACHE = 'saidi-shell-v54';
+const CACHE = 'saidi-shell-v61';
 const INDEX_KEY = './index.html';
 const NAV_TIMEOUT = 3000;
 const SHELL = ['./', './app-192.png', './app-512.png',
