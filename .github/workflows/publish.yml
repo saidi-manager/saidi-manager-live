@@ -922,11 +922,11 @@ jobs:
           stat -c%s site/index.html
           md5sum site/index.html
           test "$(stat -c%s site/index.html)" -eq 1330240
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "88aadc4acc3ce697993006c4c5be2cef"
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "33d2651e17808bfa1c2cfe443719e14d"
           stat -c%s site/sw.js
           md5sum site/sw.js
           test "$(stat -c%s site/sw.js)" -eq 4562
-          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "96d06bfaebcac692d38bb97a58a67c66"
+          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "e86d8e21dfa38bb24f4bbf32c2586985"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 674
@@ -934,7 +934,7 @@ jobs:
           stat -c%s site/build-manifest.json
           md5sum site/build-manifest.json
           test "$(stat -c%s site/build-manifest.json)" -eq 24017
-          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "9db2f400fbca6b13cdf8eb50ba66b1e9"
+          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "091e332fcdc5a29d4003aaf9defb3f21"
           stat -c%s site/saidi-audio-comm.js
           md5sum site/saidi-audio-comm.js
           test "$(stat -c%s site/saidi-audio-comm.js)" -eq 1658392
