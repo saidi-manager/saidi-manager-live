@@ -925,11 +925,11 @@ jobs:
           stat -c%s site/build-manifest.json
           md5sum site/build-manifest.json
           test "$(stat -c%s site/build-manifest.json)" -eq 28352
-          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "52f3c0d0e1833669246607ac1fbde664"
+          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "9f6a3f82b931131f24d4c6c696f96a3c"
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 1898801
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "f225aa8386dedd56d1fdeaebbbf5937c"
+          test "$(stat -c%s site/index.html)" -eq 1899634
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "6eb4b944a949a31d19da555ab65dbd1b"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 897
@@ -945,7 +945,7 @@ jobs:
           stat -c%s site/sw.js
           md5sum site/sw.js
           test "$(stat -c%s site/sw.js)" -eq 5461
-          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "dd6fac8a5e848b79b5f765970b63d7de"
+          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "00460bc4680feedeffde02334c3d59cc"
           stat -c%s site/app-192.png
           md5sum site/app-192.png
           test "$(stat -c%s site/app-192.png)" -eq 54988
