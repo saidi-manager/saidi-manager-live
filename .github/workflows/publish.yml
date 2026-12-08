@@ -921,11 +921,11 @@ jobs:
           test "$(md5sum site/assets/three.min.js | cut -d' ' -f1)" = "bc138621ece88793eb711a9e967b273a"
           stat -c%s site/build-manifest.json
           md5sum site/build-manifest.json
-          test "$(stat -c%s site/build-manifest.json)" -eq 24017
+          test "$(stat -c%s site/build-manifest.json)" -eq 23464
           test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "c3b87123586eabf5e9eac4c0ea4e1665"
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 1821128
+          test "$(stat -c%s site/index.html)" -eq 1870499
           test "$(md5sum site/index.html | cut -d' ' -f1)" = "a5d9ad0f7acd90a7d9ca856fa5f4e2af"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
