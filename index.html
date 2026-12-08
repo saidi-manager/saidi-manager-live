@@ -10101,27 +10101,24 @@ body{padding-top:var(--header-h,109px)!important}
 })();
 
 </script>
-<!-- SAIDI-APK-NAV-LINK (injected 2026-12-08: APK download link inside the game menu) -->
-<script id="saidi-apk-nav-link">
+<!-- SAIDI-APK-LINK (injected 2026-12-08: APK download button on the game page) -->
+<script id="saidi-apk-link">
 (function(){
   var APK='https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk';
-  var ID='saidi-apk-nav';
-  var last=0, pending=false;
+  var ID='saidi-apk-btn';
   function add(){
     try{
-      var row=document.querySelector('nav.sm-nav .sm-nav-row');
-      if(!row||row.querySelector('#'+ID))return;
+      if(!document.body||document.getElementById(ID))return;
       var a=document.createElement('a');
       a.id=ID; a.href=APK;
       a.textContent='\u2B07 \u062D\u0645\u0651\u0644 \u0627\u0644\u0644\u0639\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0623\u0646\u062F\u0631\u0648\u064A\u062F (APK)';
-      a.setAttribute('style','flex:none;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;padding:10px 8px;border:1px solid rgba(242,201,76,.5);border-radius:10px;background:rgba(242,201,76,.10);color:#f2c94c;font-size:11px;font-weight:800;text-decoration:none;text-align:center;line-height:1.4');
-      row.appendChild(a);
+      a.setAttribute('style','position:fixed;left:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:45;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(10,36,24,.94);border:1px solid rgba(242,201,76,.6);color:#f2c94c;font-size:12px;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.45);font-family:inherit;line-height:1.3');
+      document.body.appendChild(a);
     }catch(e){}
   }
-  function tick(){var n=Date.now();if(n-last<600){if(!pending){pending=true;setTimeout(function(){pending=false;tick();},600);}return;}last=n;add();}
   add();
-  setInterval(tick,1500);
-  try{new MutationObserver(tick).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
+  setInterval(add,2000);
+  try{new MutationObserver(function(){add();}).observe(document.documentElement,{childList:true});}catch(e){}
 })();
 </script>
 </body>
