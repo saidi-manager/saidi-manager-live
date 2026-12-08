@@ -945,40 +945,40 @@ jobs:
           test "$(md5sum site/saidi-name-tts.js | cut -d' ' -f1)" = "70d50763ef1598015983e5fdf6722592"
           stat -c%s site/app-192.png
           md5sum site/app-192.png
-          test "$(stat -c%s site/app-192.png)" -eq 79392
-          test "$(md5sum site/app-192.png | cut -d' ' -f1)" = "3d2ef08f4c114f0ae2123f858267efea"
+          test "$(stat -c%s site/app-192.png)" -eq 54988
+          test "$(md5sum site/app-192.png | cut -d' ' -f1)" = "61ec48143da186d5391e7abcdb700ecb"
           stat -c%s site/app-512.png
           md5sum site/app-512.png
-          test "$(stat -c%s site/app-512.png)" -eq 414084
-          test "$(md5sum site/app-512.png | cut -d' ' -f1)" = "0c2917a928e179053dc0cb36d11752a9"
+          test "$(stat -c%s site/app-512.png)" -eq 287803
+          test "$(md5sum site/app-512.png | cut -d' ' -f1)" = "42e2bab25cde26417222e1709f19644f"
           stat -c%s site/app-maskable-192.png
           md5sum site/app-maskable-192.png
-          test "$(stat -c%s site/app-maskable-192.png)" -eq 39009
-          test "$(md5sum site/app-maskable-192.png | cut -d' ' -f1)" = "f0958842bb3c8361728793c1cbb38183"
+          test "$(stat -c%s site/app-maskable-192.png)" -eq 54988
+          test "$(md5sum site/app-maskable-192.png | cut -d' ' -f1)" = "61ec48143da186d5391e7abcdb700ecb"
           stat -c%s site/app-maskable-512.png
           md5sum site/app-maskable-512.png
-          test "$(stat -c%s site/app-maskable-512.png)" -eq 209955
-          test "$(md5sum site/app-maskable-512.png | cut -d' ' -f1)" = "ba75dc5063a5797eb225f838a2f82b95"
+          test "$(stat -c%s site/app-maskable-512.png)" -eq 287803
+          test "$(md5sum site/app-maskable-512.png | cut -d' ' -f1)" = "42e2bab25cde26417222e1709f19644f"
           stat -c%s site/apple-touch-icon.png
           md5sum site/apple-touch-icon.png
-          test "$(stat -c%s site/apple-touch-icon.png)" -eq 54856
-          test "$(md5sum site/apple-touch-icon.png | cut -d' ' -f1)" = "d3f854db206c82524e15cfd2fccb4f84"
+          test "$(stat -c%s site/apple-touch-icon.png)" -eq 49186
+          test "$(md5sum site/apple-touch-icon.png | cut -d' ' -f1)" = "e10085f3fdc19e4b41c2463fb3fce9e0"
           stat -c%s site/favicon.ico
           md5sum site/favicon.ico
-          test "$(stat -c%s site/favicon.ico)" -eq 955
-          test "$(md5sum site/favicon.ico | cut -d' ' -f1)" = "e012135ccdbca67c4a1ad6f14e1ef1c6"
+          test "$(stat -c%s site/favicon.ico)" -eq 839
+          test "$(md5sum site/favicon.ico | cut -d' ' -f1)" = "462462b2f521f1d72b683b909c528563"
           stat -c%s site/favicon-16.png
           md5sum site/favicon-16.png
-          test "$(stat -c%s site/favicon-16.png)" -eq 931
-          test "$(md5sum site/favicon-16.png | cut -d' ' -f1)" = "adc9450c74a7a5b01f5b9cd232d23392"
+          test "$(stat -c%s site/favicon-16.png)" -eq 812
+          test "$(md5sum site/favicon-16.png | cut -d' ' -f1)" = "2b06904d12c6153189ef72922427cbda"
           stat -c%s site/favicon-32.png
           md5sum site/favicon-32.png
-          test "$(stat -c%s site/favicon-32.png)" -eq 3167
-          test "$(md5sum site/favicon-32.png | cut -d' ' -f1)" = "8151c0b2a0da00a227c5765d0822787c"
+          test "$(stat -c%s site/favicon-32.png)" -eq 2710
+          test "$(md5sum site/favicon-32.png | cut -d' ' -f1)" = "840184384375d867cade149d3f8d0c7c"
           stat -c%s site/favicon-48.png
           md5sum site/favicon-48.png
-          test "$(stat -c%s site/favicon-48.png)" -eq 6789
-          test "$(md5sum site/favicon-48.png | cut -d' ' -f1)" = "4fe668c2ffe0cb88ac22af290803278a"
+          test "$(stat -c%s site/favicon-48.png)" -eq 5712
+          test "$(md5sum site/favicon-48.png | cut -d' ' -f1)" = "dc131b96a4696eef31c80bc0c8a9448f"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
