@@ -984,6 +984,8 @@ jobs:
           test "$(md5sum site/favicon-48.png | cut -d' ' -f1)" = "dc131b96a4696eef31c80bc0c8a9448f"
           test "$(md5sum site/saidi-sw-hook.js | cut -d' ' -f1)" = "f97d5d404a681218d0ff3cacbb7e38fb"
           test "$(ls site/audio | wc -l)" -eq 30
+          FILE=$(python3 -c "import json;print(json.load(open('site/version.json'))['file'])")
+          test -f "site/$FILE"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
