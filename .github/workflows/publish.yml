@@ -22,6 +22,7 @@ jobs:
           mkdir -p site/assets
           mkdir -p site/assets/img
           mkdir -p site/assets/news
+          mkdir -p site/assets/sponsors
           cp assets/firebase-app-compat.js site/assets/firebase-app-compat.js
           cp assets/firebase-auth-compat.js site/assets/firebase-auth-compat.js
           cp assets/firebase-firestore-compat.js site/assets/firebase-firestore-compat.js
@@ -196,6 +197,7 @@ jobs:
           cp assets/news/injury.webp site/assets/news/injury.webp
           cp assets/news/result.webp site/assets/news/result.webp
           cp assets/news/transfer.webp site/assets/news/transfer.webp
+          cp assets/sponsors/* site/assets/sponsors/
           cp assets/react-dom.production.min.js site/assets/react-dom.production.min.js
           cp assets/react.production.min.js site/assets/react.production.min.js
           cp assets/tailwind.js site/assets/tailwind.js
@@ -957,8 +959,8 @@ jobs:
           PY
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 2054879
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "8a0a431df83ded9478144db3e3d0134b"
+          test "$(stat -c%s site/index.html)" -eq 2056742
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "5979bc849c6c4403f91e8abdf658e616"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 897
@@ -974,7 +976,7 @@ jobs:
           stat -c%s site/sw.js
           md5sum site/sw.js
           test "$(stat -c%s site/sw.js)" -eq 5461
-          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "5b4b7bcdc16b0c9c78589455cbfd4124"
+          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "62862a2a6bc24fb0e55f0f14c25f513b"
           stat -c%s site/app-192.png
           md5sum site/app-192.png
           test "$(stat -c%s site/app-192.png)" -eq 54988
@@ -1013,10 +1015,11 @@ jobs:
           test "$(md5sum site/favicon-48.png | cut -d' ' -f1)" = "dc131b96a4696eef31c80bc0c8a9448f"
           test "$(md5sum site/saidi-sw-hook.js | cut -d' ' -f1)" = "f97d5d404a681218d0ff3cacbb7e38fb"
           test "$(ls site/audio | wc -l)" -eq 30
+          test "$(ls site/assets/sponsors | wc -l)" -eq 52
           stat -c%s site/version.json
           md5sum site/version.json
           test "$(stat -c%s site/version.json)" -eq 147
-          test "$(md5sum site/version.json | cut -d' ' -f1)" = "49cd763293c0367861bc5f1769591ebf"
+          test "$(md5sum site/version.json | cut -d' ' -f1)" = "a320e467ef855b8547883a2098d0a1ad"
           FILE=$(python3 -c "import json;print(json.load(open('site/version.json'))['file'])")
           test -f "site/$FILE"
       - uses: actions/configure-pages@v5
@@ -1025,3 +1028,4 @@ jobs:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v4
+
