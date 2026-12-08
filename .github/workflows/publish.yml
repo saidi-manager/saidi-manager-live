@@ -959,8 +959,8 @@ jobs:
           PY
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 2058103
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "c9832bb383b7e8b15f8be7411593c508"
+          test "$(stat -c%s site/index.html)" -eq 2057958
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "f7588c165c8ddc25fa3685bacda58d1a"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 897
