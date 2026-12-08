@@ -5,7 +5,10 @@
    3) أول ما نسخة جديدة تاخد السيطرة بنبعت للصفحات SAIDI_SW_UPDATED،
       والصفحة هي اللي تقرر وقت الريفريش (مش أثناء ماتش، ولا وهي مش ظاهرة).
    4) version.json شبكة دايمًا، وممنوع يتخزن. */
-const CACHE = 'saidi-shell-v68';
+const CACHE = 'saidi-shell-v69';
+// كاش الصور منفصل عشان مايتمسحش مع كل بيلد (٥٢ صورة = ١.٦ ميجا)
+const IMG_CACHE = 'saidi-img-v1';
+const IMG_RX = /\/assets\/sponsors\//i;
 const INDEX_KEY = './index.html';
 const NAV_TIMEOUT = 3000;
 const SHELL = ['./', './app-192.png', './app-512.png',
@@ -27,7 +30,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== IMG_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
       .then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
       .then((list) => {
@@ -107,7 +110,7 @@ self.addEventListener('fetch', (e) => {
       return fetch(req).then((res) => {
         if (res && res.ok && res.type === 'basic') {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+          caches.open(IMG_RX.test(url.pathname) ? IMG_CACHE : CACHE).then((c) => c.put(req, copy)).catch(() => {});
         }
         return res;
       });
