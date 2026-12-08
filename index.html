@@ -10101,6 +10101,29 @@ body{padding-top:var(--header-h,109px)!important}
 })();
 
 </script>
+<!-- SAIDI-APK-NAV-LINK (injected 2026-12-08: APK download link inside the game menu) -->
+<script id="saidi-apk-nav-link">
+(function(){
+  var APK='https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk';
+  var ID='saidi-apk-nav';
+  var last=0, pending=false;
+  function add(){
+    try{
+      var row=document.querySelector('nav.sm-nav .sm-nav-row');
+      if(!row||row.querySelector('#'+ID))return;
+      var a=document.createElement('a');
+      a.id=ID; a.href=APK;
+      a.textContent='\u2B07 \u062D\u0645\u0651\u0644 \u0627\u0644\u0644\u0639\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0623\u0646\u062F\u0631\u0648\u064A\u062F (APK)';
+      a.setAttribute('style','flex:none;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;padding:10px 8px;border:1px solid rgba(242,201,76,.5);border-radius:10px;background:rgba(242,201,76,.10);color:#f2c94c;font-size:11px;font-weight:800;text-decoration:none;text-align:center;line-height:1.4');
+      row.appendChild(a);
+    }catch(e){}
+  }
+  function tick(){var n=Date.now();if(n-last<600){if(!pending){pending=true;setTimeout(function(){pending=false;tick();},600);}return;}last=n;add();}
+  add();
+  setInterval(tick,1500);
+  try{new MutationObserver(tick).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
+})();
+</script>
 </body>
 <script>/* SA-UI-GUARD-CL2-CL3 */
 (function(){
