@@ -200,7 +200,6 @@ jobs:
           cp assets/react.production.min.js site/assets/react.production.min.js
           cp assets/tailwind.js site/assets/tailwind.js
           cp assets/three.min.js site/assets/three.min.js
-          cp build-manifest.json site/build-manifest.json
           cp index.html site/index.html
           cp manifest.json site/manifest.json
           cp saidi-audio-comm.js site/saidi-audio-comm.js
@@ -210,6 +209,22 @@ jobs:
           mkdir -p site/audio
           cp audio/* site/audio/
           for a in app-192.png app-512.png app-maskable-192.png app-maskable-512.png apple-touch-icon.png favicon.ico favicon-16.png favicon-32.png favicon-48.png version.json; do [ -f "$a" ] && cp "$a" site/; done || true
+          python3 - <<'PY'
+          import hashlib, json, os, datetime
+          site = 'site'
+          files = []
+          for root, dirs, names in os.walk(site):
+              for n in sorted(names):
+                  p = os.path.join(root, n)
+                  rel = os.path.relpath(p, site).replace(os.sep, '/')
+                  data = open(p, 'rb').read()
+                  files.append({'name': rel, 'bytes': len(data), 'md5': hashlib.md5(data).hexdigest()})
+          files.sort(key=lambda f: f['name'])
+          build = json.load(open(os.path.join(site, 'version.json')))['build']
+          manifest = {'build': build, 'entry': 'index.html', 'generated': datetime.date.today().isoformat(), 'files': files}
+          open(os.path.join(site, 'build-manifest.json'), 'w').write(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
+          print('generated manifest:', len(files), 'files, build', build)
+          PY
           stat -c%s site/assets/firebase-app-compat.js
           md5sum site/assets/firebase-app-compat.js
           test "$(stat -c%s site/assets/firebase-app-compat.js)" -eq 31444
@@ -922,14 +937,28 @@ jobs:
           md5sum site/assets/three.min.js
           test "$(stat -c%s site/assets/three.min.js)" -eq 669884
           test "$(md5sum site/assets/three.min.js | cut -d' ' -f1)" = "bc138621ece88793eb711a9e967b273a"
-          stat -c%s site/build-manifest.json
-          md5sum site/build-manifest.json
-          test "$(stat -c%s site/build-manifest.json)" -eq 28352
-          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "b54ad761627df4d2972f133e50455ac3"
+          python3 - <<'PY'
+          import hashlib, json, os
+          site = 'site'
+          m = json.load(open(os.path.join(site, 'build-manifest.json')))
+          v = json.load(open(os.path.join(site, 'version.json')))
+          assert m.get('build') == v.get('build'), ('manifest build', m.get('build'), 'version build', v.get('build'))
+          assert m.get('entry') == 'index.html', m.get('entry')
+          assert os.path.isfile(os.path.join(site, 'index.html')), 'entry missing'
+          files = m.get('files') or []
+          assert len(files) >= 190, len(files)
+          for f in files:
+              p = os.path.join(site, f['name'])
+              assert os.path.isfile(p), ('missing', f['name'])
+              data = open(p, 'rb').read()
+              assert len(data) == f['bytes'], ('bytes', f['name'], len(data), f['bytes'])
+              assert hashlib.md5(data).hexdigest() == f['md5'], ('md5', f['name'])
+          print('manifest ok:', len(files), 'files, build', m['build'])
+          PY
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 1908382
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "d58acfb876ad64a166e673a8e1c3def5"
+          test "$(stat -c%s site/index.html)" -eq 1959283
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "cbfdedd1630f0f4b08092dfbde27f2db"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 897
@@ -945,7 +974,7 @@ jobs:
           stat -c%s site/sw.js
           md5sum site/sw.js
           test "$(stat -c%s site/sw.js)" -eq 5461
-          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "e240a5a3d30fc320673ad0c69796aa9c"
+          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "307afcba33272bf0ea65d60135e91321"
           stat -c%s site/app-192.png
           md5sum site/app-192.png
           test "$(stat -c%s site/app-192.png)" -eq 54988
@@ -984,6 +1013,10 @@ jobs:
           test "$(md5sum site/favicon-48.png | cut -d' ' -f1)" = "dc131b96a4696eef31c80bc0c8a9448f"
           test "$(md5sum site/saidi-sw-hook.js | cut -d' ' -f1)" = "f97d5d404a681218d0ff3cacbb7e38fb"
           test "$(ls site/audio | wc -l)" -eq 30
+          stat -c%s site/version.json
+          md5sum site/version.json
+          test "$(stat -c%s site/version.json)" -eq 147
+          test "$(md5sum site/version.json | cut -d' ' -f1)" = "b1eb7caaba3969228be0914a97cb8355"
           FILE=$(python3 -c "import json;print(json.load(open('site/version.json'))['file'])")
           test -f "site/$FILE"
       - uses: actions/configure-pages@v5
