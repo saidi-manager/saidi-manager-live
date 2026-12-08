@@ -1,11 +1,13 @@
-/* مدرب الصعيد — service worker
-   - index.html: stale-while-revalidate — بيفتح من الكاش فورًا وبيجيب الجديد في الخلفية
-     (البانر «فيه تحديث جديد» هو اللي يبلّغ اللاعب، وزراره بينزّل النسخة الجديدة)
-   - استثناءات بتتجاهل الكاش تمامًا: ?safe=1 (نسخة نضيفة) و ?u= (زرار التحديث)
-   - version.json: ممنوع يتخزن أو يتعامل من الكاش، بيروح للشبكة كل مرة
-   - لو الصفحة طلبت skipWaiting (زرار «اضغط تحديث») بننفّذه فورًا
-   - جاهز لاستقبال push (محتاج سيرفر يبعت + مفاتيح VAPID) */
-const CACHE = 'saidi-shell-v50';
+/* مدرب الصعيد — service worker v51
+   1) index.html: network-first بمهلة 3 ثواني — لو الشبكة ما ردّتش بنخدم الكاش فورًا
+      والتحديث بيكمل في الخلفية. لو الشبكة فشلت (أوفلاين) بنخدم الكاش.
+   2) باقي الأصول: cache-first.
+   3) أول ما نسخة جديدة تاخد السيطرة بنبعت للصفحات SAIDI_SW_UPDATED،
+      والصفحة هي اللي تقرر وقت الريفريش (مش أثناء ماتش، ولا وهي مش ظاهرة).
+   4) version.json شبكة دايمًا، وممنوع يتخزن. */
+const CACHE = 'saidi-shell-v51';
+const INDEX_KEY = './index.html';
+const NAV_TIMEOUT = 3000;
 const SHELL = ['./', './app-192.png', './app-512.png',
   './assets/react.production.min.js', './assets/react-dom.production.min.js',
   './assets/three.min.js', './assets/tailwind.js',
@@ -13,7 +15,6 @@ const SHELL = ['./', './app-192.png', './app-512.png',
   './assets/firebase-auth-compat.js',
   './assets/news/result.webp', './assets/news/injury.webp',
   './assets/news/transfer.webp', './assets/news/coach.webp'];
-const INDEX_KEY = './index.html';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -28,6 +29,11 @@ self.addEventListener('activate', (e) => {
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+      .then((list) => {
+        // بنبلّغ الصفحات بس، ومش بنعمل reload من هنا: الصفحة بترجع تقول إن الوقت مناسب
+        list.forEach((c) => { try { c.postMessage({ type: 'SAIDI_SW_UPDATED', cache: CACHE }); } catch (err) {} });
+      })
   );
 });
 
@@ -35,6 +41,14 @@ self.addEventListener('message', (e) => {
   const d = e.data || {};
   if (d.type === 'SAIDI_SKIP_WAITING' || d.type === 'SKIP_WAITING') {
     self.skipWaiting();
+    return;
+  }
+  // الصفحة قالت إن اللحظة هادية: نعمل الريفريش ليه هو بس
+  if (d.type === 'SAIDI_RELOAD_NOW') {
+    const c = e.source;
+    if (c && typeof c.navigate === 'function') {
+      try { e.waitUntil(c.navigate(c.url)); } catch (err) {}
+    }
   }
 });
 
@@ -44,11 +58,9 @@ self.addEventListener('fetch', (e) => {
   let url;
   try { url = new URL(req.url); } catch (err) { return; }
   if (url.origin !== self.location.origin) return;
-  // version.json: شبكة دايمًا، ولا يتلمس من الكاش
   if (/version\.json$/i.test(url.pathname)) return;
 
   if (req.mode === 'navigate') {
-    // ?safe=1 أو ?u=... : كسر الكاش بالكامل — نسخة نضيفة من الشبكة
     const bypass = /[?&](safe=1|u=[^&]*|v=[^&]*)/.test(url.search);
     if (bypass) {
       e.respondWith(
@@ -58,23 +70,34 @@ self.addEventListener('fetch', (e) => {
             caches.open(CACHE).then((c) => c.put(INDEX_KEY, copy)).catch(() => {});
           }
           return res;
-        }).catch(() => caches.match(INDEX_KEY).then((hit) => hit || caches.match('./')))
+        }).catch(() => caches.match(INDEX_KEY).then((hit) => hit || caches.match('./')).then((r) => r || Response.error()))
       );
       return;
     }
-    const net = fetch(req, { cache: 'no-store' }).then((res) => {
-      if (res && res.ok) {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(INDEX_KEY, copy)).catch(() => {});
-      }
-      return res;
-    }).catch(() => null);
-    e.respondWith(
-      caches.match(INDEX_KEY).then((hit) => {
-        if (hit) { e.waitUntil(net.then(() => {}).catch(() => {})); return hit; }
-        return net.then((res) => res || caches.match('./')).then((r) => r || Response.error());
-      })
-    );
+    e.respondWith((async () => {
+      const cached = caches.match(INDEX_KEY).then((hit) => hit || caches.match('./'));
+      const net = fetch(req, { cache: 'no-store' }).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(INDEX_KEY, copy)).catch(() => {});
+        }
+        return res;
+      });
+      // التحديث في الخلفية يكمل حتى لو سبنا الشبكة بعد المهلة
+      e.waitUntil(net.catch(() => {}));
+      let first;
+      try {
+        first = await Promise.race([
+          net.catch(() => 'FAIL'),
+          new Promise((r) => setTimeout(() => r('TIMEOUT'), NAV_TIMEOUT))
+        ]);
+      } catch (err) { first = 'FAIL'; }
+      if (first !== 'TIMEOUT' && first !== 'FAIL') return first;
+      const hit = await cached;
+      if (hit) return hit;
+      const late = await net.catch(() => null);
+      return late || Response.error();
+    })());
     return;
   }
 

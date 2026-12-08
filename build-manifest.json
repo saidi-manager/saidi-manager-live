@@ -1,8 +1,33 @@
 {
-  "build": 466,
+  "build": 467,
   "entry": "index.html",
   "generated": "2026-12-08",
   "files": [
+    {
+      "name": "app-192.png",
+      "bytes": 54988,
+      "md5": "61ec48143da186d5391e7abcdb700ecb"
+    },
+    {
+      "name": "app-512.png",
+      "bytes": 287803,
+      "md5": "42e2bab25cde26417222e1709f19644f"
+    },
+    {
+      "name": "app-maskable-192.png",
+      "bytes": 54988,
+      "md5": "61ec48143da186d5391e7abcdb700ecb"
+    },
+    {
+      "name": "app-maskable-512.png",
+      "bytes": 287803,
+      "md5": "42e2bab25cde26417222e1709f19644f"
+    },
+    {
+      "name": "apple-touch-icon.png",
+      "bytes": 49186,
+      "md5": "e10085f3fdc19e4b41c2463fb3fce9e0"
+    },
     {
       "name": "assets/firebase-app-compat.js",
       "bytes": 31444,
@@ -894,14 +919,179 @@
       "md5": "bc138621ece88793eb711a9e967b273a"
     },
     {
-      "name": "index.html",
-      "bytes": 1876272,
-      "md5": "d0d16b8effc31d07bf13178c8097455c"
+      "name": "audio/corner.mp3",
+      "bytes": 13653,
+      "md5": "6e8b9598e010f3044aa5eab3e4663c52"
     },
     {
-      "name": "sw.js",
-      "bytes": 4562,
-      "md5": "b420c179a9b90c4166a5f79555e58784"
+      "name": "audio/counter_attack.mp3",
+      "bytes": 17757,
+      "md5": "1f6aea3fd0691ece893863ad1c8afb32"
+    },
+    {
+      "name": "audio/crowd_boo.mp3",
+      "bytes": 15165,
+      "md5": "8a53a0d7a5146fb9179a612b016ccdc2"
+    },
+    {
+      "name": "audio/crowd_chant.mp3",
+      "bytes": 22509,
+      "md5": "bf81cf01b38b5c6110a4550f6391a45f"
+    },
+    {
+      "name": "audio/crowd_cheer.mp3",
+      "bytes": 24885,
+      "md5": "44e92c745abb9783db4a36eec8c9d499"
+    },
+    {
+      "name": "audio/derby_goal.mp3",
+      "bytes": 26181,
+      "md5": "b62668ccbcc944dd26b5be7bcbb824d3"
+    },
+    {
+      "name": "audio/foul.mp3",
+      "bytes": 15597,
+      "md5": "bbc06307d5cfbb8d7373852599f0c2e9"
+    },
+    {
+      "name": "audio/fulltime_draw.mp3",
+      "bytes": 21213,
+      "md5": "fe82ec318b272a5cb59f0b796756dcfe"
+    },
+    {
+      "name": "audio/fulltime_loss.mp3",
+      "bytes": 25317,
+      "md5": "d9246e7fadaa9d6f6d54cd9b79ef167c"
+    },
+    {
+      "name": "audio/fulltime_win.mp3",
+      "bytes": 27477,
+      "md5": "86ed3e02794c2a41a5df3c3c75ed3d20"
+    },
+    {
+      "name": "audio/goal.mp3",
+      "bytes": 19701,
+      "md5": "7adaa3094123f331754dbeebbfe9a783"
+    },
+    {
+      "name": "audio/goal_disallowed.mp3",
+      "bytes": 17757,
+      "md5": "dc1e8419e8ebabf539dc2fadd9e0d8cc"
+    },
+    {
+      "name": "audio/goal_late.mp3",
+      "bytes": 24669,
+      "md5": "36b96de68cc5a24f4310b49aab4bb1d5"
+    },
+    {
+      "name": "audio/halftime.mp3",
+      "bytes": 23373,
+      "md5": "7349225cbd4bed0164287de27c8736fd"
+    },
+    {
+      "name": "audio/injury.mp3",
+      "bytes": 19269,
+      "md5": "b0ba33dfd39de6e9514497e8043909ef"
+    },
+    {
+      "name": "audio/kickoff.mp3",
+      "bytes": 13869,
+      "md5": "0f44a9f5a63d9e8eb88faa78de1cbaa8"
+    },
+    {
+      "name": "audio/manifest.json",
+      "bytes": 9270,
+      "md5": "ae77e6cfa932ad1a83fb61a6c9355558"
+    },
+    {
+      "name": "audio/near_miss.mp3",
+      "bytes": 15381,
+      "md5": "0145470225060fdb4a557cbb511f93be"
+    },
+    {
+      "name": "audio/offside.mp3",
+      "bytes": 15597,
+      "md5": "d651eca2ce26d39475988f209bc4b7c6"
+    },
+    {
+      "name": "audio/own_goal.mp3",
+      "bytes": 16245,
+      "md5": "3cf7dd3aa80cf11c4d2d4f79fe8381a2"
+    },
+    {
+      "name": "audio/penalty_awarded.mp3",
+      "bytes": 14949,
+      "md5": "35fe7a7507ef09e171c719a6979e9cb3"
+    },
+    {
+      "name": "audio/penalty_missed.mp3",
+      "bytes": 18405,
+      "md5": "565b8493b08726961bb55b0e16195c79"
+    },
+    {
+      "name": "audio/penalty_scored.mp3",
+      "bytes": 21861,
+      "md5": "31807ece09404efe4e7c321f274fea9d"
+    },
+    {
+      "name": "audio/promotion.mp3",
+      "bytes": 18189,
+      "md5": "5f3e28fd8188b9780fa754678cc92f78"
+    },
+    {
+      "name": "audio/red.mp3",
+      "bytes": 13221,
+      "md5": "9da8ee1bee1b1c4033c4579f11d73f0e"
+    },
+    {
+      "name": "audio/save.mp3",
+      "bytes": 19701,
+      "md5": "8b87a41b08b1a926c05c0538ba2b84c2"
+    },
+    {
+      "name": "audio/substitution.mp3",
+      "bytes": 12573,
+      "md5": "6232fb00d858a962d48c82b96ad4f438"
+    },
+    {
+      "name": "audio/top_scorer.mp3",
+      "bytes": 19485,
+      "md5": "17646c89c64cb3275fb05eaaba1cc741"
+    },
+    {
+      "name": "audio/var_check.mp3",
+      "bytes": 12573,
+      "md5": "8ad884d9ac9b2b29efc5cf9de49af1ab"
+    },
+    {
+      "name": "audio/yellow.mp3",
+      "bytes": 17541,
+      "md5": "ffde83efc8dc1fe7a9507818219c6034"
+    },
+    {
+      "name": "favicon-16.png",
+      "bytes": 812,
+      "md5": "2b06904d12c6153189ef72922427cbda"
+    },
+    {
+      "name": "favicon-32.png",
+      "bytes": 2710,
+      "md5": "840184384375d867cade149d3f8d0c7c"
+    },
+    {
+      "name": "favicon-48.png",
+      "bytes": 5712,
+      "md5": "dc131b96a4696eef31c80bc0c8a9448f"
+    },
+    {
+      "name": "favicon.ico",
+      "bytes": 839,
+      "md5": "462462b2f521f1d72b683b909c528563"
+    },
+    {
+      "name": "index.html",
+      "bytes": 1888230,
+      "md5": "26a9b41bf84c97c00843a987c679cb59"
     },
     {
       "name": "manifest.json",
@@ -914,9 +1104,24 @@
       "md5": "71f4c9dffbe180cf6603f8386c300fec"
     },
     {
+      "name": "saidi-audio-elder.js",
+      "bytes": 1623141,
+      "md5": "e57732f20c1ce481c895e41e73ccb552"
+    },
+    {
       "name": "saidi-name-tts.js",
       "bytes": 5319,
       "md5": "70d50763ef1598015983e5fdf6722592"
+    },
+    {
+      "name": "saidi-sw-hook.js",
+      "bytes": 954,
+      "md5": "f97d5d404a681218d0ff3cacbb7e38fb"
+    },
+    {
+      "name": "sw.js",
+      "bytes": 5461,
+      "md5": "808d8eae761d28e4e1c9470ae79264f8"
     }
   ]
 }

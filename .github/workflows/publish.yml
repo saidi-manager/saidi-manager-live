@@ -206,6 +206,9 @@ jobs:
           cp saidi-audio-comm.js site/saidi-audio-comm.js
           cp saidi-name-tts.js site/saidi-name-tts.js
           cp sw.js site/sw.js
+          cp saidi-sw-hook.js site/saidi-sw-hook.js
+          mkdir -p site/audio
+          cp audio/* site/audio/
           for a in app-192.png app-512.png app-maskable-192.png app-maskable-512.png apple-touch-icon.png favicon.ico favicon-16.png favicon-32.png favicon-48.png version.json; do [ -f "$a" ] && cp "$a" site/; done || true
           stat -c%s site/assets/firebase-app-compat.js
           md5sum site/assets/firebase-app-compat.js
@@ -921,12 +924,12 @@ jobs:
           test "$(md5sum site/assets/three.min.js | cut -d' ' -f1)" = "bc138621ece88793eb711a9e967b273a"
           stat -c%s site/build-manifest.json
           md5sum site/build-manifest.json
-          test "$(stat -c%s site/build-manifest.json)" -eq 23464
-          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "44fb6f59ce06dc267fc5c8a2c71ab28f"
+          test "$(stat -c%s site/build-manifest.json)" -eq 28352
+          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "c33e7c4151a46346367dc1cace09d863"
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 1876272
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "d0d16b8effc31d07bf13178c8097455c"
+          test "$(stat -c%s site/index.html)" -eq 1888230
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "26a9b41bf84c97c00843a987c679cb59"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 897
@@ -941,8 +944,8 @@ jobs:
           test "$(md5sum site/saidi-name-tts.js | cut -d' ' -f1)" = "70d50763ef1598015983e5fdf6722592"
           stat -c%s site/sw.js
           md5sum site/sw.js
-          test "$(stat -c%s site/sw.js)" -eq 4562
-          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "b420c179a9b90c4166a5f79555e58784"
+          test "$(stat -c%s site/sw.js)" -eq 5461
+          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "808d8eae761d28e4e1c9470ae79264f8"
           stat -c%s site/app-192.png
           md5sum site/app-192.png
           test "$(stat -c%s site/app-192.png)" -eq 54988
@@ -979,6 +982,8 @@ jobs:
           md5sum site/favicon-48.png
           test "$(stat -c%s site/favicon-48.png)" -eq 5712
           test "$(md5sum site/favicon-48.png | cut -d' ' -f1)" = "dc131b96a4696eef31c80bc0c8a9448f"
+          test "$(md5sum site/saidi-sw-hook.js | cut -d' ' -f1)" = "f97d5d404a681218d0ff3cacbb7e38fb"
+          test "$(ls site/audio | wc -l)" -eq 30
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
