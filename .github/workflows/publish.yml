@@ -959,16 +959,16 @@ jobs:
           PY
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 2057497
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "c306b30231e2cd1c3a27ef8534aba1ec"
+          test "$(stat -c%s site/index.html)" -eq 2077476
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "671c5745bed5ee0f3fa00ce00e080c1c"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 897
           test "$(md5sum site/manifest.json | cut -d' ' -f1)" = "675db22b458feabb95365fc40d95b35d"
           stat -c%s site/saidi-audio-comm.js
           md5sum site/saidi-audio-comm.js
-          test "$(stat -c%s site/saidi-audio-comm.js)" -eq 1658392
-          test "$(md5sum site/saidi-audio-comm.js | cut -d' ' -f1)" = "71f4c9dffbe180cf6603f8386c300fec"
+          test "$(stat -c%s site/saidi-audio-comm.js)" -eq 2171855
+          test "$(md5sum site/saidi-audio-comm.js | cut -d' ' -f1)" = "772566f2d1ae0d3481f01cf52b681c3c"
           stat -c%s site/saidi-name-tts.js
           md5sum site/saidi-name-tts.js
           test "$(stat -c%s site/saidi-name-tts.js)" -eq 5319
@@ -976,7 +976,7 @@ jobs:
           stat -c%s site/sw.js
           md5sum site/sw.js
           test "$(stat -c%s site/sw.js)" -eq 5704
-          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "cb864e137a7bf068f15462adcf8d83a2"
+          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "2ebc6510c8364dc768833e96927b5784"
           stat -c%s site/app-192.png
           md5sum site/app-192.png
           test "$(stat -c%s site/app-192.png)" -eq 54988
@@ -1019,7 +1019,7 @@ jobs:
           stat -c%s site/version.json
           md5sum site/version.json
           test "$(stat -c%s site/version.json)" -eq 147
-          test "$(md5sum site/version.json | cut -d' ' -f1)" = "073714dd31c0041798f7082e57af7c33"
+          test "$(md5sum site/version.json | cut -d' ' -f1)" = "5dfea5308d32650104c20805a034927b"
           FILE=$(python3 -c "import json;print(json.load(open('site/version.json'))['file'])")
           test -f "site/$FILE"
       - uses: actions/configure-pages@v5
