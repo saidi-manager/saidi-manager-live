@@ -959,8 +959,8 @@ jobs:
           PY
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 2129396
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "eb7fa3c692a6d6eac9b2c6dbed7d2300"
+          test "$(stat -c%s site/index.html)" -eq 2130307
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "aae62fc6ea2d8d92d31a90905a65c751"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 897
@@ -1019,7 +1019,7 @@ jobs:
           stat -c%s site/version.json
           md5sum site/version.json
           test "$(stat -c%s site/version.json)" -eq 147
-          test "$(md5sum site/version.json | cut -d' ' -f1)" = "2f4702156d198d87b73cc93c7769e0ac"
+          test "$(md5sum site/version.json | cut -d' ' -f1)" = "7231e15d79ba4ac34d9b740fac24b94c"
           FILE=$(python3 -c "import json;print(json.load(open('site/version.json'))['file'])")
           test -f "site/$FILE"
       - uses: actions/configure-pages@v5
