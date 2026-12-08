@@ -957,8 +957,8 @@ jobs:
           PY
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 1976433
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "2c33958d93e2095d559d7b94a9cdc400"
+          test "$(stat -c%s site/index.html)" -eq 2045145
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "94c65b6b6a19acdd6c77264c5f0a1310"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 897
@@ -974,7 +974,7 @@ jobs:
           stat -c%s site/sw.js
           md5sum site/sw.js
           test "$(stat -c%s site/sw.js)" -eq 5461
-          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "c5b03323d8da9014197011b235b78aed"
+          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "40ea88e3417c35d870ba8894648aa5bb"
           stat -c%s site/app-192.png
           md5sum site/app-192.png
           test "$(stat -c%s site/app-192.png)" -eq 54988
@@ -1016,7 +1016,7 @@ jobs:
           stat -c%s site/version.json
           md5sum site/version.json
           test "$(stat -c%s site/version.json)" -eq 147
-          test "$(md5sum site/version.json | cut -d' ' -f1)" = "ada6e513154a9db20f53d75f089bc334"
+          test "$(md5sum site/version.json | cut -d' ' -f1)" = "8cab8704f4eab0a2ba0d16584243650a"
           FILE=$(python3 -c "import json;print(json.load(open('site/version.json'))['file'])")
           test -f "site/$FILE"
       - uses: actions/configure-pages@v5
