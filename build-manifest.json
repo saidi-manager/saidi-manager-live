@@ -1,5 +1,5 @@
 {
-  "build": 472,
+  "build": 473,
   "entry": "index.html",
   "generated": "2026-12-08",
   "files": [
@@ -1090,8 +1090,8 @@
     },
     {
       "name": "index.html",
-      "bytes": 1899634,
-      "md5": "6eb4b944a949a31d19da555ab65dbd1b"
+      "bytes": 1908382,
+      "md5": "d58acfb876ad64a166e673a8e1c3def5"
     },
     {
       "name": "manifest.json",
@@ -1121,7 +1121,7 @@
     {
       "name": "sw.js",
       "bytes": 5461,
-      "md5": "00460bc4680feedeffde02334c3d59cc"
+      "md5": "e240a5a3d30fc320673ad0c69796aa9c"
     }
   ]
 }
