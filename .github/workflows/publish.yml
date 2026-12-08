@@ -200,12 +200,12 @@ jobs:
           cp assets/react.production.min.js site/assets/react.production.min.js
           cp assets/tailwind.js site/assets/tailwind.js
           cp assets/three.min.js site/assets/three.min.js
-          cp index.html site/index.html
-          cp sw.js site/sw.js
-          cp manifest.json site/manifest.json
           cp build-manifest.json site/build-manifest.json
+          cp index.html site/index.html
+          cp manifest.json site/manifest.json
           cp saidi-audio-comm.js site/saidi-audio-comm.js
           cp saidi-name-tts.js site/saidi-name-tts.js
+          cp sw.js site/sw.js
           for a in app-192.png app-512.png app-maskable-192.png app-maskable-512.png apple-touch-icon.png favicon.ico favicon-16.png favicon-32.png favicon-48.png version.json; do [ -f "$a" ] && cp "$a" site/; done || true
           stat -c%s site/assets/firebase-app-compat.js
           md5sum site/assets/firebase-app-compat.js
@@ -919,22 +919,18 @@ jobs:
           md5sum site/assets/three.min.js
           test "$(stat -c%s site/assets/three.min.js)" -eq 669884
           test "$(md5sum site/assets/three.min.js | cut -d' ' -f1)" = "bc138621ece88793eb711a9e967b273a"
+          stat -c%s site/build-manifest.json
+          md5sum site/build-manifest.json
+          test "$(stat -c%s site/build-manifest.json)" -eq 24017
+          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "c496d785dcda1ca646ac442271730187"
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 1780209
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "cc391daf26ab847bb856cf58700ca7e2"
-          stat -c%s site/sw.js
-          md5sum site/sw.js
-          test "$(stat -c%s site/sw.js)" -eq 4562
-          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "1fd16e68b62245a05383b89e3847315e"
+          test "$(stat -c%s site/index.html)" -eq 1788408
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "e8c413ab726c7a17b86497532d159129"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 897
           test "$(md5sum site/manifest.json | cut -d' ' -f1)" = "675db22b458feabb95365fc40d95b35d"
-          stat -c%s site/build-manifest.json
-          md5sum site/build-manifest.json
-          test "$(stat -c%s site/build-manifest.json)" -eq 24017
-          test "$(md5sum site/build-manifest.json | cut -d' ' -f1)" = "8713c6b095ef5a15dd9950ef5b77cd80"
           stat -c%s site/saidi-audio-comm.js
           md5sum site/saidi-audio-comm.js
           test "$(stat -c%s site/saidi-audio-comm.js)" -eq 1658392
@@ -943,6 +939,10 @@ jobs:
           md5sum site/saidi-name-tts.js
           test "$(stat -c%s site/saidi-name-tts.js)" -eq 5319
           test "$(md5sum site/saidi-name-tts.js | cut -d' ' -f1)" = "70d50763ef1598015983e5fdf6722592"
+          stat -c%s site/sw.js
+          md5sum site/sw.js
+          test "$(stat -c%s site/sw.js)" -eq 4562
+          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "ba5777e52f97da893b7c6eedcfca97fb"
           stat -c%s site/app-192.png
           md5sum site/app-192.png
           test "$(stat -c%s site/app-192.png)" -eq 54988
