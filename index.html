@@ -8037,7 +8037,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=559,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=560,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
@@ -10797,6 +10797,55 @@ function generateSaidiGossip({ club, coach, player, rivalClub, category = null }
 <!-- SAIDI-CREST-ERR-509-1 -->
 <!-- SAIDI-EXIT-FIX-547 -->
 <!-- SAIDI-LAND-548 -->
+
+<script id="saidi-settle-stats-backfill-1">
+/* ===== SAIDI_SETTLE_STATS_BACKFILL_1 =====
+   اللي كان: الحسم الاحتياطي كان بيكتب النتيجة في الجدول بس، فـsaidi_match_stats_v1
+   فضل فاضي، وكارت ما بعد المباراة مكانش يلاقي أرقام.
+   اللي هنا: أي سطر في الجدول عنده نتيجة ومفيش له سجل إحصائيات ⇒ بنكتب سجل من
+   بيانات السطر نفسه (النتيجة + الفريقين + الجولة) بمصدر 'backfill'.
+   قراءة الجدول، كتابة saidi_match_stats_v1 بس. صفر شبكة، صفر لمس على الجدول.
+   اللي مش موجود أصلاً (استحواذ/تسديدات/هدافين) بيفضل «—» لأن مش متسجل تاريخياً. */
+(function () {
+  'use strict';
+  if (window.__SAIDI_SETTLE_STATS_BACKFILL) return;
+  window.__SAIDI_SETTLE_STATS_BACKFILL = { v: 1, added: 0, runs: 0, err: null };
+  var B = window.__SAIDI_SETTLE_STATS_BACKFILL;
+  var K = { sched: 'saidi_league_sched_v15', cup: 'saidi_cup_sched_v14', stats: 'saidi_match_stats_v1', meta: 'saidi_league_meta_v17' };
+  function j(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function ss(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function n(x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); }
+  function roundOf(r) { var x = r && (r.roundNo != null ? r.roundNo : r.round); if (typeof x === 'number') return x; var g = String(x == null ? '' : x).match(/\d+/); return g ? Number(g[0]) : 0; }
+  function run() {
+    B.runs++;
+    try {
+      var meta = j(K.meta) || {};
+      var season = Number(meta.seasonNo); if (!isFinite(season) || season <= 0) season = 1;
+      var rows = [].concat(j(K.sched) || [], j(K.cup) || []).filter(function (m) { return m && m.scheduledAt; });
+      var st = j(K.stats) || {};
+      var added = 0;
+      rows.forEach(function (m) {
+        var sc = n(m.score);
+        if (!sc || sc === '- vs -') return;
+        var g = sc.match(/(\d+)\s*-\s*(\d+)/); if (!g) return;
+        var key = 's' + season + '-r' + roundOf(m) + '-' + n(m.home) + '-vs-' + n(m.away);
+        if (st[key]) return;
+        st[key] = {
+          home: n(m.home), away: n(m.away), round: roundOf(m),
+          hg: Number(g[1]) || 0, ag: Number(g[2]) || 0,
+          scorers: [], stats: null, players: null, events: [],
+          source: 'backfill', path: 'backfill',
+          settledAt: m.settledAt ? new Date(m.settledAt).getTime() || Date.now() : Date.now()
+        };
+        added++;
+      });
+      if (added) { if (!ss(K.stats, JSON.stringify(st))) { B.err = 'write-failed'; return; } B.added += added; }
+    } catch (e) { B.err = String((e && e.message) || e); }
+  }
+  function boot() { run(); setTimeout(run, 2500); setTimeout(run, 6000); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
 </body>
    كل الأرقام في MD_CFG — تتغير من مكان واحد.
    ===================================================================== */
@@ -18699,6 +18748,20 @@ body:has(#saidi-end-layer) #saidi-ev-strip{display:none !important}
 
   function fallbackWrite(row, res, season, now, meta, fixtures) {
     var key = keyOf(season, row);
+    try {   /* SAIDI_SETTLE_STATS_1: المسار الاحتياطي كان بيكتب الجدول والمرآة والكارير وبينسى الإحصائيات */
+      var _st = j(K.stats) || {};
+      if (!_st[key] && res && res.goals) {
+        _st[key] = {
+          home: n(row.home), away: n(row.away), round: roundOf(row),
+          hg: Math.max(0, Number(res.goals[0]) || 0), ag: Math.max(0, Number(res.goals[1]) || 0),
+          scorers: res.scorers || [], stats: res.stats || null, players: res.players || null,
+          events: (res.events || []).slice(0, 14), source: res.source || 'fallback',
+          path: 'fallback', settledAt: now
+        };
+        ss(K.stats, JSON.stringify(_st));
+        S.statsWrites = (S.statsWrites || 0) + 1;
+      }
+    } catch (e) { S.lastErr = 'stats-fallback:' + ((e && e.message) || e); }
     var sched = j(K.sched);
     if (Array.isArray(sched)) {
       for (var i = 0; i < sched.length; i++) {
@@ -24195,6 +24258,13 @@ window.__SAIDI_PM_PLAYERS={"جابر الصعيدي": "data:image/jpeg;base64,/9
     rec.btn.__pmKey = rec.key;
     rec.btn.__pmRow = rec.row;
     paint(rec.btn, !!k);
+    if (!k && !rec.row) {   /* SAIDI_PM_SLOT_LABEL_1: سلوت مفيهوش ماتش */
+      try {
+        rec.btn.textContent = 'مفيش ماتش في السلوت';
+        rec.btn.setAttribute('data-state', 'none');
+        rec.btn.setAttribute('aria-disabled', 'true');
+      } catch (e) {}
+    }
   }
 
   function bind(btn, row, h) {
