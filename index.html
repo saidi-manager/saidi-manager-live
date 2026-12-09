@@ -6,6 +6,75 @@
 <!-- saidi-reg-club-pick-v1 (build 504): explicit club pick at signup, no auto first match -->
 <head>
 <!-- SAIDI-UI-TEAM3-NODIR-1 -->
+<style id="saidi-team3-drawer2-css">
+/* SAIDI-UI-TEAM3-DRAWER-2 — زرار «البريد» في هيدر الدُرج بياخد عرضه الطبيعي بدل ٣٨ بكسل */
+#sm-nav-ctrl .sm-ibtn[title="بريد النادي"]{width:auto!important;min-width:38px!important;
+  padding-inline:10px!important;gap:6px!important;flex:0 0 auto!important}
+#sm-nav-ctrl .sm-ibtn[title="بريد النادي"] > span:not([class*="absolute"]){
+  white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;
+  font-size:10.5px!important;line-height:1!important}
+</style>
+<script id="saidi-team3-drawer2-js">
+/* SAIDI-UI-TEAM3-DRAWER-2 — عرض زرار البريد + تأكيد قبل الخروج من الدُرج */
+(function () {
+  if (window.__saidiT3Drawer2) return;
+  window.__saidiT3Drawer2 = 1;
+
+  /* ---------- ١) زرار «البريد»: النص جوه الزرار ---------- */
+  function fixMail() {
+    try {
+      var c = document.getElementById('sm-nav-ctrl');
+      if (!c) return;
+      var b = c.querySelector('button[title="بريد النادي"]');
+      if (!b) return;
+      if (b.getAttribute('data-t3d2') !== '1') {
+        b.setAttribute('data-t3d2', '1');
+        b.style.setProperty('width', 'auto', 'important');
+        b.style.setProperty('min-width', '38px', 'important');
+        b.style.setProperty('padding-inline', '10px', 'important');
+        b.style.setProperty('gap', '6px', 'important');
+        b.style.setProperty('flex', '0 0 auto', 'important');
+        var kids = b.children, lab = null;
+        for (var i = 0; i < kids.length; i++) {
+          var k = kids[i];
+          if (k.tagName === 'SPAN' && String(k.className || '').indexOf('absolute') < 0) { lab = k; break; }
+        }
+        if (lab) {
+          lab.style.setProperty('white-space', 'nowrap', 'important');
+          lab.style.setProperty('overflow', 'visible', 'important');
+          lab.style.setProperty('text-overflow', 'clip', 'important');
+          lab.style.setProperty('font-size', '10.5px', 'important');
+          lab.style.setProperty('line-height', '1', 'important');
+        }
+      }
+    } catch (e) {}
+  }
+
+  /* ---------- ٢) «خروج» في هيدر الدُرج: تأكيد قبل ما الجلسة تتشال ---------- */
+  document.addEventListener('click', function (ev) {
+    try {
+      var t = ev.target;
+      var b = t && t.closest ? t.closest('#sm-nav-ctrl button[title="خروج"]') : null;
+      if (!b) return;
+      var ok = true;
+      try { ok = window.confirm('تسجيل الخروج من الحساب؟'); } catch (e) { ok = true; }
+      if (!ok) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+      }
+    } catch (e) {}
+  }, true);
+
+  function boot() {
+    fixMail();
+    try { new MutationObserver(fixMail).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+    setInterval(fixMail, 2000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
 <script id="saidi-team3-sourcechannel-js">
 /* SAIDI-UI-TEAM3-SOURCECHANNEL-1 — قناة اللاعب في مستند المدرب (قراءة من saidi_source_v1 + كويري الصفحة) */
 (function () {
@@ -2954,7 +3023,16 @@ button.sa-rank-tab.sa-rank-tab-off{background:#123a26!important;border:1px solid
     var E = engine();
     if (!E) { FIX.step = 'no-engine'; return null; }
     var meta = ls(META);
-    if (!meta || typeof meta !== 'object') { FIX.step = 'no-meta'; return null; }
+    if (!meta || typeof meta !== 'object') {
+      /* SAIDI-563: لو الـmeta مش موجودة نبنيها من الستور بدل ما نقف */
+      var __stM = st || getStore();
+      if (__stM && Array.isArray(__stM.teams) && __stM.teams.length === 16) {
+        meta = { tier: __stM.tier || 't4', seasonNo: Number(__stM.seasonNo) || 1,
+                 startMs: Number(__stM.startMs) || Date.now(),
+                 fixtureOrder: __stM.teams.slice(), standings: [] };
+        FIX.metaFromStore = (FIX.metaFromStore || 0) + 1;
+      } else { FIX.step = 'no-meta'; return null; }
+    }
     var sched = ls(SCHED) || [];
     var byAcct = ls(BYACCT) || {};
     var acct = '';
@@ -2971,6 +3049,18 @@ button.sa-rank-tab.sa-rank-tab-off{background:#123a26!important;border:1px solid
       sched.forEach(function (m) { if (!m) return; [m.home, m.away].forEach(function (n) { if (n && !seen[n]) { seen[n] = 1; uni.push(n); } }); });
       rows0.forEach(function (r) { if (r && r.name && !seen[r.name]) { seen[r.name] = 1; uni.push(r.name); } });
       FIX.schedTeams = uni.length;
+      /* SAIDI-563: نكمّل الجدول لـ١٦ صف قبل ما نستسلم */
+      if (uni.length < 16 && typeof window.__topUpStandings === 'function') {
+        try {
+          var __tu = window.__topUpStandings(rows0, sched, 16);
+          if (Array.isArray(__tu) && __tu.length > rows0.length) {
+            rows0 = __tu; seen = {}; uni = [];
+            sched.forEach(function (m) { if (!m) return; [m.home, m.away].forEach(function (n) { if (n && !seen[n]) { seen[n] = 1; uni.push(n); } }); });
+            rows0.forEach(function (r) { if (r && r.name && !seen[r.name]) { seen[r.name] = 1; uni.push(r.name); } });
+            FIX.schedTeams = uni.length;
+          }
+        } catch (e) { FIX.topUpErr = String((e && e.message) || e); }
+      }
       if (uni.length >= 16) teams = uni.slice(0, 16);
       else { FIX.step = 'teams:' + uni.length + ' (مش ١٦) — مفيش إصلاح'; warn('skip: teams', uni.length); return null; }
     }
@@ -8097,7 +8187,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=562,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=563,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
@@ -19473,6 +19563,56 @@ body:has(#saidi-end-layer) #saidi-ev-strip{display:none !important}
   setInterval(lift, 700);
   setTimeout(lift, 1200);
   setTimeout(lift, 3000);
+})();
+</script>
+<script id="saidi-league-meta-seed-563">
+/* SAIDI-563: كتابة saidi_league_meta_v17 وقت التوقيع، مش بس وقت حسم أول ماتش */
+(function () {
+  if (window.__SAIDI_META_SEED_563) return;
+  window.__SAIDI_META_SEED_563 = 'v1';
+  var META = 'saidi_league_meta_v17', ALLFX = 'saidi_league_fixtures_v2', SCHED = 'saidi_league_sched_v15';
+  function j(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function coachClub() {
+    try { var c = j('saidi_career_v1') || {}; var n = c.clubName || (c.contract && c.contract.club); if (n) return String(n); } catch (e) {}
+    try { var cd = j('saidi_club_data_v13') || {}; if (cd && cd.name) return String(cd.name); } catch (e) {}
+    return '';
+  }
+  function seed() {
+    var out = 'start';
+    try {
+      var m = j(META);
+      if (m && typeof m === 'object') return 'exists';
+      if (!coachClub()) return 'no-coach';
+      var st = j(ALLFX) || {}, teams = Array.isArray(st.teams) ? st.teams.slice() : [];
+      if (teams.length !== 16) {
+        var sched = j(SCHED) || [], seen = {}, u = [];
+        sched.forEach(function (x) { if (!x) return; [x.home, x.away].forEach(function (n) { if (n && !seen[n]) { seen[n] = 1; u.push(n); } }); });
+        if (u.length === 16) teams = u;
+      }
+      if (teams.length !== 16) return 'teams:' + teams.length;
+      var meta = {
+        tier: Number(st.tier) || 4, tierName: 'دوري أبطال الصعيد', leagueNumber: 1, leagueTitle: 'دوري أبطال الصعيد',
+        maxTeams: 16, enrollmentDeadlineMs: Date.now() + 172800000, autoCreatedForNewCoach: false,
+        seasonNo: Number(st.seasonNo) || 1, startMs: Number(st.startMs) || Date.now(),
+        fixtureOrder: teams, standings: [], seededBy: 'saidi-563'
+      };
+      localStorage.setItem(META, JSON.stringify(meta));
+      out = 'seeded';
+    } catch (e) { out = 'err:' + ((e && e.message) || e); }
+    return out;
+  }
+  function kick() {
+    try { if (typeof window.__SAIDI_ROUND_ONCE_APPLY === 'function') window.__SAIDI_ROUND_ONCE_APPLY(); } catch (e) {}
+  }
+  window.__saidiSeedMeta563 = seed;
+  try { seed(); kick(); } catch (e) {}
+  [1200, 3500, 7000, 12000].forEach(function (ms) { try { setTimeout(function () { seed(); kick(); }, ms); } catch (e) {} });
+  try {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { seed(); kick(); }, 800); });
+    window.addEventListener('storage', function (e) {
+      if (e && /saidi_league_meta_v17|saidi_league_fixtures_v2|saidi_league_sched_v15/.test(String(e.key || ''))) { seed(); kick(); }
+    });
+  } catch (e) {}
 })();
 </script>
 </body>
