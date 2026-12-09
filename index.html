@@ -8037,7 +8037,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=558,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=559,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
@@ -12763,6 +12763,15 @@ function generateSaidiGossip({ club, coach, player, rivalClub, category = null }
 #saidi-locker-bonus button.on{background:rgba(232,198,106,.16);border-color:#e8c66a;color:#fff}
 #saidi-locker-bonus .lb-note{font-size:9px;color:#8d9297;font-weight:800;margin-top:5px;line-height:1.6}
 body.lk-bonus-on main.sm-main{padding-bottom:150px}
+
+/* ===== SAIDI-UI-TEAM3-LOCKERKIT-1 — خصائص اللاعب جوه كارت الدولاب ===== */
+#saidi-locker .lk-attrs{display:grid;grid-template-columns:1fr 1fr;gap:3px 6px;margin-top:5px;position:relative;z-index:1}
+#saidi-locker .lk-att{display:flex;flex-direction:column;gap:2px;min-width:0}
+#saidi-locker .lk-att-h{display:flex;align-items:baseline;justify-content:space-between;gap:2px;font-size:8px;line-height:1.1;font-weight:900}
+#saidi-locker .lk-att-h em{font-style:normal;color:#8f99a3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#saidi-locker .lk-att-h b{color:#f2f4f7;font-size:8.5px;flex:none}
+#saidi-locker .lk-att-b{display:block;height:3px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+#saidi-locker .lk-att-b i{display:block;height:100%;border-radius:99px}
 #saidi-locker-bonus.lb-inline{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;max-width:none!important;z-index:auto!important;margin:2px 0 12px!important;box-shadow:none!important}
 </style>
 <script id="saidi-locker-js">
@@ -13485,6 +13494,123 @@ body.lk-bonus-on main.sm-main{padding-bottom:150px}
   function fitColor(v) { return v >= 80 ? '#12f08a' : v >= 60 ? '#e8c66a' : '#f0564a'; }
   function moraleColor(v) { return v >= 80 ? '#e8c66a' : v >= 60 ? '#f7dd8e' : '#f0564a'; }
 
+  /* ===== SAIDI-UI-TEAM3-LOCKERKIT-1 ===== */
+  var ATTR_DEF = [
+    { k: 'spd', ar: 'السرعة' }, { k: 'fin', ar: 'التسديد' }, { k: 'pas', ar: 'التمرير' },
+    { k: 'tkl', ar: 'الالتحام' }, { k: 'skl', ar: 'المهارة' }, { k: 'str', ar: 'القوة' }
+  ];
+  /* أوزان كل مركز: الحارس تحام/تسديد واطي وتمرير معقول، المهاجم العكس */
+  var POS_W = {
+    GK: { spd: 0.55, fin: 0.28, pas: 0.74, tkl: 0.34, skl: 0.52, str: 0.78 },
+    CB: { spd: 0.70, fin: 0.38, pas: 0.64, tkl: 0.96, skl: 0.54, str: 0.96 },
+    LB: { spd: 0.88, fin: 0.48, pas: 0.76, tkl: 0.85, skl: 0.70, str: 0.74 },
+    RB: { spd: 0.88, fin: 0.48, pas: 0.76, tkl: 0.85, skl: 0.70, str: 0.74 },
+    DM: { spd: 0.72, fin: 0.48, pas: 0.86, tkl: 0.92, skl: 0.66, str: 0.90 },
+    CM: { spd: 0.76, fin: 0.62, pas: 0.92, tkl: 0.70, skl: 0.84, str: 0.72 },
+    AM: { spd: 0.82, fin: 0.78, pas: 0.90, tkl: 0.44, skl: 0.95, str: 0.60 },
+    LW: { spd: 0.93, fin: 0.86, pas: 0.74, tkl: 0.34, skl: 0.90, str: 0.64 },
+    RW: { spd: 0.93, fin: 0.86, pas: 0.74, tkl: 0.34, skl: 0.90, str: 0.64 },
+    ST: { spd: 0.90, fin: 0.97, pas: 0.66, tkl: 0.32, skl: 0.84, str: 0.82 }
+  };
+  function posKey(pos) {
+    var s = String(pos || '').toUpperCase().replace(/[^A-Z]/g, '');
+    if (!s) return 'CM';
+    if (s.indexOf('GK') === 0) return 'GK';
+    if (s.indexOf('CB') === 0) return 'CB';
+    if (s.indexOf('LWB') === 0 || s.indexOf('LB') === 0) return 'LB';
+    if (s.indexOf('RWB') === 0 || s.indexOf('RB') === 0) return 'RB';
+    if (s.indexOf('CDM') === 0 || s.indexOf('DM') === 0) return 'DM';
+    if (s.indexOf('CAM') === 0 || s.indexOf('AM') === 0) return 'AM';
+    if (s.indexOf('CM') === 0) return 'CM';
+    if (s.indexOf('LW') === 0 || s.indexOf('LM') === 0) return 'LW';
+    if (s.indexOf('RW') === 0 || s.indexOf('RM') === 0) return 'RW';
+    if (s.indexOf('ST') === 0 || s.indexOf('CF') === 0 || s.indexOf('FW') === 0) return 'ST';
+    return 'CM';
+  }
+  function attrVal(p, key) {
+    var real = null;
+    try {
+      if (p.attrs && typeof p.attrs === 'object' && p.attrs[key] != null) real = p.attrs[key];
+      else if (p.stats && typeof p.stats === 'object' && p.stats[key] != null) real = p.stats[key];
+      else if (p['attr_' + key] != null) real = p['attr_' + key];
+    } catch (e) {}
+    var n = Number(real);
+    if (isFinite(n) && n > 0) return clamp(Math.round(n), 1, 100);
+    var rating = clamp(Number(p.rating) || 60, 30, 99);
+    var w = (POS_W[posKey(p.pos)] || POS_W.CM)[key] || 0.7;
+    var h = hash(String(p.id == null ? p.name : p.id) + '|' + key + '|' + String(p.pos || ''));
+    var jitter = (h % 11) - 5;                       /* −5..+5 وثابت لنفس اللاعب */
+    var v = Math.round(rating * w) + jitter;
+    if (v > rating + 6) v = rating + 6;              /* مبيعديش قوته بكتير */
+    return clamp(v, 20, 99);
+  }
+  function attrsHTML(p) {
+    var h = '<div class="lk-attrs">';
+    for (var i = 0; i < ATTR_DEF.length; i++) {
+      var a = ATTR_DEF[i], v = attrVal(p, a.k);
+      h += '<div class="lk-att"><span class="lk-att-h"><em>' + esc(a.ar) + '</em><b>' + v + '</b></span>' +
+        '<span class="lk-att-b"><i style="width:' + v + '%;background:' + fitColor(v) + '"></i></span></div>';
+    }
+    return h + '</div>';
+  }
+  /* طقم أي نادي — نفس منطق kit() بس على النادي اللي بنبعته */
+  function kitOfClub(c) {
+    c = c || {};
+    try {
+      var kk = window.__saidiKit && window.__saidiKit(c);
+      if (kk && kk.shirt) return { shirt: kk.shirt, trim: kk.trim || '#e8c66a', num: kk.numCol || (lum(kk.shirt) > 0.6 ? '#0a2418' : '#ffffff'), pat: hash(c.name) % 4 };
+    } catch (e) {}
+    var found = String(c.badgeBg || '').match(/(from|via|to)-([a-z]+)-\d{2,3}/g) || [];
+    var cols = [];
+    found.forEach(function (tok) {
+      var m = tok.match(/-([a-z]+)-/);
+      if (m && TW[m[1]] && cols.indexOf(TW[m[1]]) < 0) cols.push(TW[m[1]]);
+    });
+    var shirt, trim;
+    if (cols.length >= 2) { shirt = cols[0]; trim = cols[1]; }
+    else if (cols.length === 1) { shirt = cols[0]; trim = lum(cols[0]) > 0.6 ? '#0a2418' : '#e8c66a'; }
+    else { var k3 = KITS[hash(c.name || 'saidi') % KITS.length]; shirt = k3.shirt; trim = k3.trim; }
+    if (Math.abs(lum(shirt) - lum(trim)) < 0.13) trim = '#e8c66a';
+    return { shirt: shirt, trim: trim, num: lum(shirt) > 0.6 ? '#0a2418' : '#ffffff', pat: hash(c.name || 'x') % 4 };
+  }
+  function searchClub(o, nm, d) {
+    if (!o || typeof o !== 'object' || d > 4) return null;
+    if (!Array.isArray(o) && String(o.name || '').trim() === nm && (o.badgeBg || o.shortName)) return o;
+    for (var k in o) {
+      if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
+      var v = o[k];
+      if (v && typeof v === 'object') { var r = searchClub(v, nm, d + 1); if (r) return r; }
+    }
+    return null;
+  }
+  function findClubByName(name) {
+    var nm = String(name || '').trim();
+    if (!nm) return null;
+    var mine = getClub() || {};
+    if (String(mine.name || '').trim() === nm) return mine;
+    var keys = ['saidi_clubs_by_acct_v1', 'saidi_club_data_v13', 'saidi_brand_leagues_v1', 'saidi_league_sched_v15', 'saidi_cup_sched_v14'];
+    for (var i = 0; i < keys.length; i++) {
+      var v = null;
+      try { v = JSON.parse(localStorage.getItem(keys[i]) || 'null'); } catch (e) { v = null; }
+      var hit = searchClub(v, nm, 0);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  function kitFor(p) {
+    var mine = getClub() || {};
+    var other = '';
+    try {
+      other = String((p && (p.loanOriginClub || p.originClub || p.clubName ||
+        (typeof p.club === 'string' ? p.club : ''))) || '').trim();
+    } catch (e) { other = ''; }
+    if (!other || other === String(mine.name || '').trim()) return kit();
+    var c = findClubByName(other);
+    if (c) return kitOfClub(c);
+    /* مفيش ألوان متسجلة للنادي التاني: طقم ثابت مشتق من اسمه — مش ألوان ناديك */
+    var kk2 = KITS[hash(other) % KITS.length];
+    return { shirt: kk2.shirt, trim: kk2.trim, num: lum(kk2.shirt) > 0.6 ? '#0a2418' : '#ffffff', pat: hash(other) % 4 };
+  }
   function lockerCard(p, k) {
     var isCap = String(p.id) === String(locker.captainId);
     var isVice = String(p.id) === String(locker.viceCaptainId);
@@ -13493,7 +13619,7 @@ body.lk-bonus-on main.sm-main{padding-bottom:150px}
       (isCap ? '<div class="lk-arm">C</div>' : isVice ? '<div class="lk-arm v">V</div>' : '') +
       '<div class="lk-plate"><span class="lk-num">#' + esc(p.shirtNumber == null ? '—' : p.shirtNumber) + '</span><span class="lk-pos">' + esc(p.pos || '') + '</span></div>' +
       shirtSVG(p, k) +
-      '<div class="lk-nm">' + esc(p.name) + '</div>' +
+      '<div class="lk-nm">' + esc(p.name) + '</div>' + attrsHTML(p) +
       '<div class="lk-bars">' + bar('لياقة', p.fitness, fitColor(Number(p.fitness))) + bar('معنويا', p.morale, moraleColor(Number(p.morale))) + '</div>' +
       '<div class="lk-handle"></div>' +
       '</div>';
@@ -13675,7 +13801,7 @@ body.lk-bonus-on main.sm-main{padding-bottom:150px}
     }
     var h = refreshHarmony(false), k = kit();
     var gridPanel = '<div class="lk-panel"><div class="lk-phead"><div class="lk-ptitle">' + IC.shirt + ' ' + esc(T.lockers) + '</div><div class="lk-pnote">' + esc(c.squad.length + ' لاعب') + '</div></div>' +
-      '<div class="lk-grid">' + c.squad.map(function (p) { return lockerCard(p, k); }).join('') + '</div>' +
+      '<div class="lk-grid">' + c.squad.map(function (p) { return lockerCard(p, kitFor(p)); }).join('') + '</div>' +
       '<div class="lk-note">' + esc(T.lockersNote) + '</div></div>';
     var list = view === 'cap' ? captainPanel() : view === 'sp' ? setPiecePanel() : view === 'lockers' ? gridPanel : view === 'bk' ? bkPanel() : roomSummary();
     host.innerHTML =
