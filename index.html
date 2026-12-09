@@ -8097,7 +8097,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=561,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=562,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
@@ -10863,55 +10863,6 @@ function generateSaidiGossip({ club, coach, player, rivalClub, category = null }
 <!-- SAIDI-EXIT-FIX-547 -->
 <!-- SAIDI-LAND-548 -->
 
-<script id="saidi-settle-stats-backfill-1">
-/* ===== SAIDI_SETTLE_STATS_BACKFILL_1 =====
-   اللي كان: الحسم الاحتياطي كان بيكتب النتيجة في الجدول بس، فـsaidi_match_stats_v1
-   فضل فاضي، وكارت ما بعد المباراة مكانش يلاقي أرقام.
-   اللي هنا: أي سطر في الجدول عنده نتيجة ومفيش له سجل إحصائيات ⇒ بنكتب سجل من
-   بيانات السطر نفسه (النتيجة + الفريقين + الجولة) بمصدر 'backfill'.
-   قراءة الجدول، كتابة saidi_match_stats_v1 بس. صفر شبكة، صفر لمس على الجدول.
-   اللي مش موجود أصلاً (استحواذ/تسديدات/هدافين) بيفضل «—» لأن مش متسجل تاريخياً. */
-(function () {
-  'use strict';
-  if (window.__SAIDI_SETTLE_STATS_BACKFILL) return;
-  window.__SAIDI_SETTLE_STATS_BACKFILL = { v: 1, added: 0, runs: 0, err: null };
-  var B = window.__SAIDI_SETTLE_STATS_BACKFILL;
-  var K = { sched: 'saidi_league_sched_v15', cup: 'saidi_cup_sched_v14', stats: 'saidi_match_stats_v1', meta: 'saidi_league_meta_v17' };
-  function j(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
-  function ss(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
-  function n(x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); }
-  function roundOf(r) { var x = r && (r.roundNo != null ? r.roundNo : r.round); if (typeof x === 'number') return x; var g = String(x == null ? '' : x).match(/\d+/); return g ? Number(g[0]) : 0; }
-  function run() {
-    B.runs++;
-    try {
-      var meta = j(K.meta) || {};
-      var season = Number(meta.seasonNo); if (!isFinite(season) || season <= 0) season = 1;
-      var rows = [].concat(j(K.sched) || [], j(K.cup) || []).filter(function (m) { return m && m.scheduledAt; });
-      var st = j(K.stats) || {};
-      var added = 0;
-      rows.forEach(function (m) {
-        var sc = n(m.score);
-        if (!sc || sc === '- vs -') return;
-        var g = sc.match(/(\d+)\s*-\s*(\d+)/); if (!g) return;
-        var key = 's' + season + '-r' + roundOf(m) + '-' + n(m.home) + '-vs-' + n(m.away);
-        if (st[key]) return;
-        st[key] = {
-          home: n(m.home), away: n(m.away), round: roundOf(m),
-          hg: Number(g[1]) || 0, ag: Number(g[2]) || 0,
-          scorers: [], stats: null, players: null, events: [],
-          source: 'backfill', path: 'backfill',
-          settledAt: m.settledAt ? new Date(m.settledAt).getTime() || Date.now() : Date.now()
-        };
-        added++;
-      });
-      if (added) { if (!ss(K.stats, JSON.stringify(st))) { B.err = 'write-failed'; return; } B.added += added; }
-    } catch (e) { B.err = String((e && e.message) || e); }
-  }
-  function boot() { run(); setTimeout(run, 2500); setTimeout(run, 6000); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-})();
-</script>
-</body>
    كل الأرقام في MD_CFG — تتغير من مكان واحد.
    ===================================================================== */
 (function () {
@@ -20938,6 +20889,55 @@ body:not(.sm-nav-open) .sm-nav-btn > .sa-chev{display:none!important}
   document.addEventListener('DOMContentLoaded', tick);
   window.addEventListener('load', tick);
   tick();
+})();
+</script>
+<!-- SAIDI: backfill moved out of md-studio-js (was breaking the script) -->
+<script id="saidi-settle-stats-backfill-1">
+/* ===== SAIDI_SETTLE_STATS_BACKFILL_1 =====
+   اللي كان: الحسم الاحتياطي كان بيكتب النتيجة في الجدول بس، فـsaidi_match_stats_v1
+   فضل فاضي، وكارت ما بعد المباراة مكانش يلاقي أرقام.
+   اللي هنا: أي سطر في الجدول عنده نتيجة ومفيش له سجل إحصائيات ⇒ بنكتب سجل من
+   بيانات السطر نفسه (النتيجة + الفريقين + الجولة) بمصدر 'backfill'.
+   قراءة الجدول، كتابة saidi_match_stats_v1 بس. صفر شبكة، صفر لمس على الجدول.
+   اللي مش موجود أصلاً (استحواذ/تسديدات/هدافين) بيفضل «—» لأن مش متسجل تاريخياً. */
+(function () {
+  'use strict';
+  if (window.__SAIDI_SETTLE_STATS_BACKFILL) return;
+  window.__SAIDI_SETTLE_STATS_BACKFILL = { v: 1, added: 0, runs: 0, err: null };
+  var B = window.__SAIDI_SETTLE_STATS_BACKFILL;
+  var K = { sched: 'saidi_league_sched_v15', cup: 'saidi_cup_sched_v14', stats: 'saidi_match_stats_v1', meta: 'saidi_league_meta_v17' };
+  function j(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function ss(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function n(x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); }
+  function roundOf(r) { var x = r && (r.roundNo != null ? r.roundNo : r.round); if (typeof x === 'number') return x; var g = String(x == null ? '' : x).match(/\d+/); return g ? Number(g[0]) : 0; }
+  function run() {
+    B.runs++;
+    try {
+      var meta = j(K.meta) || {};
+      var season = Number(meta.seasonNo); if (!isFinite(season) || season <= 0) season = 1;
+      var rows = [].concat(j(K.sched) || [], j(K.cup) || []).filter(function (m) { return m && m.scheduledAt; });
+      var st = j(K.stats) || {};
+      var added = 0;
+      rows.forEach(function (m) {
+        var sc = n(m.score);
+        if (!sc || sc === '- vs -') return;
+        var g = sc.match(/(\d+)\s*-\s*(\d+)/); if (!g) return;
+        var key = 's' + season + '-r' + roundOf(m) + '-' + n(m.home) + '-vs-' + n(m.away);
+        if (st[key]) return;
+        st[key] = {
+          home: n(m.home), away: n(m.away), round: roundOf(m),
+          hg: Number(g[1]) || 0, ag: Number(g[2]) || 0,
+          scorers: [], stats: null, players: null, events: [],
+          source: 'backfill', path: 'backfill',
+          settledAt: m.settledAt ? new Date(m.settledAt).getTime() || Date.now() : Date.now()
+        };
+        added++;
+      });
+      if (added) { if (!ss(K.stats, JSON.stringify(st))) { B.err = 'write-failed'; return; } B.added += added; }
+    } catch (e) { B.err = String((e && e.message) || e); }
+  }
+  function boot() { run(); setTimeout(run, 2500); setTimeout(run, 6000); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 </script>
 </html>
