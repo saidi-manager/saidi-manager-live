@@ -975,8 +975,8 @@ jobs:
           grep -o 'window.__saidiVersionFile=' site/version.js || true
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 2257902
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "c39bbe66742cf2a79431c83220cb4a85"
+          test "$(stat -c%s site/index.html)" -eq 2333263
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "19bd89e44707fdb3dbc9a34546ce3cc7"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 897
@@ -992,7 +992,7 @@ jobs:
           stat -c%s site/sw.js
           md5sum site/sw.js
           test "$(stat -c%s site/sw.js)" -eq 5704
-          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "a87fef45aba0e91c2517698f565ac1ec"
+          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "140d4aa17fdfde576346f12d96806985"
           stat -c%s site/app-192.png
           md5sum site/app-192.png
           test "$(stat -c%s site/app-192.png)" -eq 54988
@@ -1034,8 +1034,8 @@ jobs:
           test "$(ls site/assets/sponsors | wc -l)" -eq 52
           stat -c%s site/version.json
           md5sum site/version.json
-          test "$(stat -c%s site/version.json)" -eq 147
-          test "$(md5sum site/version.json | cut -d' ' -f1)" = "196105b047703896ee985fc43b1fdcfc"
+          test "$(stat -c%s site/version.json)" -eq 164
+          test "$(md5sum site/version.json | cut -d' ' -f1)" = "a83b0ce9ed0ef83fe09fc26898d53267"
           FILE=$(python3 -c "import json;print(json.load(open('site/version.json'))['file'])")
           test -f "site/$FILE"
       - uses: actions/configure-pages@v5
@@ -1044,3 +1044,4 @@ jobs:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v4
+
