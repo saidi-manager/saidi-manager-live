@@ -8014,7 +8014,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=555,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=556,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
@@ -22304,6 +22304,8 @@ body:not(.sm-nav-open) .sm-nav-btn > .sa-chev{display:none!important}
     var days = tab === 'month' ? 30 : 7;
     var data = hallData(days);
     var mine = data.mine || { win: 0, tr: 0, rank: 0, w: 0, d: 0, l: 0 };
+    /* SAIDI_PATCH:hall-local-v1 — لو مفيش غير صفي على الجهاز، اعرض اللي موجود بدل جدول فاضي */
+    var mineOnly = !(data.rows && data.rows.length > 1);
 
     var tb = h('div', 'q4-tabbar');
     [['week', 'أسبوعي'], ['month', 'شهري']].forEach(function (t) {
@@ -22322,6 +22324,35 @@ body:not(.sm-nav-open) .sm-nav-btn > .sa-chev{display:none!important}
 
     if (!data.dated) {
       bd.appendChild(h('div', 'q4-warn', 'مفيش ماتشات مسجلة بتاريخ في الفترة دي على الجهاز، فالنقاط الأسبوعية/الشهرية مش محسوبة. الترتيب تحت مرتّب بإجمالي النقاط، وأي مدرب من غير ماتشات مؤرخة بيظهر «—».'));
+    }
+
+    if (mineOnly) {
+      var hlRow = data.mine || {};
+      var hlCard = h('div', 'q4-item');
+      var hlTx = h('div', 'tx');
+      hlTx.appendChild(h('div', 'n', String(hlRow.nm || 'الكوتش')));
+      hlTx.appendChild(h('div', 's', String(hlRow.club || 'النادي مش محفوظ على الجهاز') + (hlRow.gov ? ' · ' + hlRow.gov : '')));
+      var hlWP = null;
+      try { hlWP = windowPoints(days)[normClub(hlRow.club)] || null; } catch (e) { hlWP = null; }
+      var hlW = Number(hlRow.w || 0), hlD = Number(hlRow.d || 0), hlL = Number(hlRow.l || 0);
+      if (!hlW && !hlD && !hlL && hlWP) { hlW = hlWP.w || 0; hlD = hlWP.d || 0; hlL = hlWP.l || 0; }
+      var hlParts = [
+        'نقاط ' + (tab === 'month' ? 'الشهر' : 'الأسبوع') + ': ' + (hlRow.win == null ? '—' : N(hlRow.win)),
+        'فوز ' + N(hlW),
+        'تعادل ' + N(hlD),
+        'خسارة ' + N(hlL),
+        'بطولات ' + N(hlRow.tr || 0)
+      ];
+      if (hlRow.str) hlParts.push('قوة الفريق ' + N(hlRow.str));
+      hlTx.appendChild(h('div', 'pr', hlParts.join(' · ')));
+      hlCard.appendChild(hlTx);
+      bd.appendChild(hlCard);
+      bd.appendChild(h('div', 'q4-warn', 'ترتيب المدربين التانيين هيظهر أول ما الاتصال بالسيرفر يرجع.'));
+      var hlAny = !!(data.dated || hlW || hlD || hlL || hlRow.tr);
+      bd.appendChild(h('div', 'q4-note', hlAny
+        ? 'الأرقام دي من ماتشاتك المحفوظة على الجهاز — مش محتاجة نت ولا سيرفر.'
+        : 'مفيش أي نتايج محفوظة على الجهاز لحد دلوقتي. العب جولة واحدة وبيظهر هنا نقاطك وترتيبك، وترتيب المدربين التانيين أول ما الاتصال بالسيرفر يرجع.'));
+      return;
     }
 
     var tbl = h('table', 'q4-tbl');
