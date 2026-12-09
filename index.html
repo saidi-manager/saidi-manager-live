@@ -8468,7 +8468,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=576,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=577,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
@@ -20252,6 +20252,33 @@ html body .sa-live-layer:has(.sa-tactics-overlay){z-index:100000!important}
 <style id="saidi-cam-row-restore-css">.sa-cam-row{display:flex!important;visibility:visible!important;pointer-events:auto!important}</style>
 <script id="saidi-cam-row-restore-js">(function(){try{if(window.__saidiCamRowRestored)return;var R=window.React;if(!R)return;window.__saidiCamRowRestored=1;window.__saidiT3CamHide=function(props){var p={};for(var k in props){if(k!=="children")p[k]=props[k]}return R.createElement("div",p,props.children)};}catch(e){}})();</script>
 <!-- /SAIDI-CAM-ROW-RESTORE-1 -->
+<script id="saidi-t3-navmore-2">/*SAIDI-UI-TEAM3-NAVMORE-2*/
+/* «المزيد» = افتح الدرج. مش قلب. عشان اللمسة الواحدة بتولّد أكتر من click،
+   والـtoggle الأصلي كان بيفتح ويقفل في نفس اللمسة. إضافة الكلاس آيديمبوتنت. */
+(function(){
+  if(window.__saidiT3NavMore2)return;window.__saidiT3NavMore2=1;
+  document.addEventListener('click',function(ev){
+    try{
+      var t=ev.target;
+      var b=(t&&t.closest)?t.closest('#sa-bnav [data-k]'):null;
+      if(b&&b.getAttribute('data-k')==='more'){
+        ev.stopPropagation();
+        ev.preventDefault();
+        document.body.classList.add('sm-nav-open');
+        window.__saidiT3MoreAt=Date.now();
+        return;
+      }
+      /* اللمسة الواحدة بتعمل أكتر من click. أول واحد بيفتح الدرج، والتاني بيقع
+         على الـveil اللي بقى مغطّي الشاشة فيقفله في نفس اللمسة. بنبلع أي click
+         على الـveil في أول ٦٠٠ms من الفتح. */
+      if(Date.now()-(window.__saidiT3MoreAt||0)<600){
+        var v=document.getElementById('sm-nav-veil');
+        if(v&&v.contains(t)){ev.stopPropagation();ev.preventDefault();}
+      }
+    }catch(e){}
+  },true);
+})();
+</script>
 </body>
 <script>/* SA-UI-GUARD-CL2-CL3 */
 (function(){
