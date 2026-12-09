@@ -992,7 +992,7 @@ jobs:
           test "$(md5sum site/saidi-name-tts.js | cut -d' ' -f1)" = "70d50763ef1598015983e5fdf6722592"
           stat -c%s site/sw.js
           md5sum site/sw.js
-          test "$(stat -c%s site/sw.js)" -eq 5704
+          test "$(stat -c%s site/sw.js)" -eq 5705
           test "$(md5sum site/sw.js | cut -d' ' -f1)" = "0fbf7b632945a994df81aec0343de315"
           stat -c%s site/app-192.png
           md5sum site/app-192.png
