@@ -1039,8 +1039,8 @@ jobs:
           test "$(md5sum site/version.json | cut -d' ' -f1)" = "bb0e9363ec96722d7ab5cb1f670e275a"
           stat -c%s site/state.html
           md5sum site/state.html
-          test "$(stat -c%s site/state.html)" -eq 6203
-          test "$(md5sum site/state.html | cut -d' ' -f1)" = "d6b2661b6610976f4ec520a12db207df"
+          test "$(stat -c%s site/state.html)" -eq 7657
+          test "$(md5sum site/state.html | cut -d' ' -f1)" = "8d08988dd1e7746dd6ee0c844070b3d0"
           FILE=$(python3 -c "import json;print(json.load(open('site/version.json'))['file'])")
           test -f "site/$FILE"
       - uses: actions/configure-pages@v5

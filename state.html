@@ -85,6 +85,23 @@
     ['قراءات النهاردة (عدّاد التطبيق)', reads&&reads.n!=null?String(reads.n):'—', reads&&Number(reads.n)>=35000?'bad':''],
     ['سقف القراءات', '35000']
   ]));
+  var cb=J('saidi_clubs_by_acct_v1')||{}, cown=L('saidi_club_owner_v1')||'', gb=J('saidi_guest_backup_v1');
+  var ckeys=Object.keys(cb);
+  if(ckeys.length){
+    out.push(card('نوادي محفوظة لكل حساب على الجهاز',ckeys.map(function(a){
+      var c=cb[a]||{}; var sq=Array.isArray(c.squad)?c.squad:[];
+      var avg=0; sq.forEach(function(p){avg+=Number(p&&p.rating)||0}); avg=sq.length?Math.round(avg/sq.length):0;
+      var isCur=(String(a).toLowerCase()===String(owner||'').toLowerCase());
+      return [a+(isCur?' (الحالي)':''), (c.name||'—')+' · ميزانية '+(c.budget!=null?Number(c.budget).toLocaleString('en-US'):'—')+' · لاعيبة '+sq.length+' · متوسط '+avg+' · '+(c.governorate||'—'), isCur?'ok':''];
+    })));
+  } else out.push(card('نوادي محفوظة لكل حساب على الجهاز',[['مفيش خريطة نوادي محفوظة','—','bad']]));
+  var car=J('saidi_career_v1')||{};
+  out.push(card('الكارير الحالي',[
+    ['مرحلة العقد', (car&&car.phase)||'—'],
+    ['النادي في العقد', (car&&car.contract&&car.contract.club)||'—'],
+    ['مالك النادي (club_owner)', cown||'—', (cown&&String(cown).toLowerCase()===String(owner||'').toLowerCase())?'ok':'warn'],
+    ['نسخة الضيف الاحتياطية', gb?('موجودة — نادي: '+((gb.club&&gb.club.name)||gb.clubName||'—')):'مفيش',''+(gb?'warn':'')]
+  ]));
   var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('saidi')===0)ks.push(k+' — '+(L(k)||'').length+' حرف')}
   out.push('<div class="card"><h2>كل مفاتيح اللعبة على الجهاز ('+ks.length+')</h2><pre>'+esc(ks.join('\n')||'مفيش')+'</pre></div>');
   document.getElementById('out').innerHTML=out.join('');
