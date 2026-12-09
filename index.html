@@ -6512,6 +6512,143 @@ body.sm-fab-peek #sm-nav-fab{opacity:.95!important}
 })();
 
 </script>
+<script id="saidi-reads-batch1">/* SAIDI_READS_BATCH1 */
+try{(function(){
+  var CFG={ttlDef:300000, ttl:{career_saves:30000, leagues_hierarchy:15000}, maxListeners:12, idleMs:180000,
+           keep:{leagues_hierarchy:1, career_saves:1, admin_config:1}};
+  var C={hits:0,misses:0,dedup:0,bypass:0,invalid:0,opened:0,closed:0,reassert:0,store:{}};
+  var SK='__saidi_b1_stats_v1', KEYS=['hits','misses','dedup','bypass','invalid','opened','closed'];
+  function loadC(){ try{ var raw=sessionStorage.getItem(SK); if(!raw) return; var o=JSON.parse(raw)||{};
+      KEYS.forEach(function(k){ if(typeof o[k]==='number') C[k]=o[k]; }); }catch(e){} }
+  function saveC(){ try{ var o={}; KEYS.forEach(function(k){ o[k]=C[k]; }); sessionStorage.setItem(SK, JSON.stringify(o)); }catch(e){} }
+  loadC();
+  window.__SAIDI_READS_BATCH1=C;
+  function now(){ return Date.now(); }
+  function collOf(p){ return String(p||'').split('/')[0]; }
+  function ttlFor(c){ var t=CFG.ttl[c]; return (t===undefined)?CFG.ttlDef:t; }
+  function invalidate(prefix){
+    prefix=String(prefix||''); if(!prefix) return;
+    for(var k in C.store){ if(!C.store.hasOwnProperty(k)) continue;
+      var p=k.slice(2);
+      if(p===prefix || p.indexOf(prefix+'/')===0 || prefix.indexOf(p+'/')===0){ delete C.store[k]; C.invalid++; }
+    }
+  }
+  var inflight={};
+  function keyDoc(ref){ try{ return 'd:'+String(ref.path||''); }catch(e){ return ''; } }
+  function keyQuery(q){
+    try{ if(q&&q.__rc) return 'q:'+q.__rc; }catch(e){}
+    try{ var d=q&&q._query;
+      if(d){
+        var pth='';
+        try{ if(d.path) pth = d.path.canonicalString ? d.path.canonicalString() : ((d.path.segments||[]).join('/')); }catch(e){}
+        if(pth){
+          var f=''; try{ f=JSON.stringify((d.filters||[]).map(function(x){ var n=''; try{ n=String(x.field&&x.field.canonicalString?x.field.canonicalString():x.field); }catch(e){} return n+(x.op?(x.op.name||''):''); })); }catch(e){}
+          var o=''; try{ o=JSON.stringify((d.explicitOrderBy||[]).map(function(x){ try{ return String(x.field&&x.field.canonicalString?x.field.canonicalString():x.field); }catch(e){ return ''; } })); }catch(e){}
+          var l=(d.limit===undefined||d.limit===null)?'':String(d.limit);
+          return 'q:'+pth+'|'+f+'|'+o+'|'+l;
+        }
+        if(d.canonicalId) return 'q:'+d.canonicalId();
+      }
+    }catch(e){}
+    return '';
+  }
+  function install(){
+    try{ if(!window.firebase||!firebase.firestore||!firebase.firestore.DocumentReference){ setTimeout(install,50); return; } }catch(e){ setTimeout(install,120); return; }
+    var F=firebase.firestore; if(F.__batch1) return; F.__batch1=1;
+    var DP=F.DocumentReference.prototype, QP=F.Query.prototype, CP=F.CollectionReference.prototype;
+    ['where','orderBy','limit','startAfter','startAt','endBefore','endAt'].forEach(function(m){
+      var o=CP[m]; if(!o) return;
+      CP[m]=function(){ var r=o.apply(this,arguments);
+        try{ if(r){ var base=this.__rcBase||String(this.path||''); var n=(this.__rcN||0)+1; r.__rcBase=base; r.__rcN=n; r.__rc=base+'|'+n; } }catch(e){}
+        return r; };
+    });
+    var dg=DP.get;
+    DP.get=function(){
+      var k=keyDoc(this), coll=collOf(String(this.path||'')), ttl=ttlFor(coll);
+      if(!k||ttl<=0){ C.bypass++; saveC(); return dg.apply(this,arguments); }
+      var e=C.store[k];
+      if(e && (now()-e.ts)<ttl){ C.hits++; saveC(); return Promise.resolve(e.snap); }
+      if(inflight[k]){ C.dedup++; saveC(); return inflight[k]; }
+      C.misses++; saveC();
+      var p=dg.apply(this,arguments);
+      if(p&&p.then){ inflight[k]=p;
+        p.then(function(sn){ C.store[k]={ts:now(),snap:sn}; saveC(); delete inflight[k]; return sn; },
+               function(er){ delete inflight[k]; throw er; }); }
+      return p;
+    };
+    var qg=QP.get;
+    QP.get=function(){
+      var k=keyQuery(this); var coll='';
+      try{ coll=collOf(String(this.__rcBase||'')); }catch(e){}
+      var ttl=ttlFor(coll||'def');
+      if(!k||ttl<=0){ C.bypass++; saveC(); return qg.apply(this,arguments); }
+      var e=C.store[k];
+      if(e && (now()-e.ts)<ttl){ C.hits++; saveC(); return Promise.resolve(e.snap); }
+      if(inflight[k]){ C.dedup++; saveC(); return inflight[k]; }
+      C.misses++; saveC();
+      var p=qg.apply(this,arguments);
+      if(p&&p.then){ inflight[k]=p;
+        p.then(function(sn){ C.store[k]={ts:now(),snap:sn}; saveC(); delete inflight[k]; return sn; },
+               function(er){ delete inflight[k]; throw er; }); }
+      return p;
+    };
+    ['set','update','delete'].forEach(function(m){ var o=DP[m]; if(!o) return;
+      DP[m]=function(){ try{ invalidate(String(this.path||'')); }catch(e){} return o.apply(this,arguments); }; });
+    if(CP.add){ var oa=CP.add; CP.add=function(){ try{ invalidate(String(this.path||'')); }catch(e){} return oa.apply(this,arguments); }; }
+    var L=[];
+    function close(rec){ if(rec.dead) return; rec.dead=true; try{ if(rec.unsub) rec.unsub(); }catch(e){} C.closed++; saveC(); }
+    function track(rec){ L.push(rec); C.opened++; saveC(); prune(); }
+    function prune(){
+      var live=[]; for(var i=0;i<L.length;i++) if(!L[i].dead) live.push(L[i]);
+      if(live.length<=CFG.maxListeners) return;
+      live.sort(function(a,b){ return a.last-b.last; });
+      for(var j=0;j<live.length-CFG.maxListeners;j++){ if(CFG.keep[live[j].coll]) continue; close(live[j]); }
+    }
+    setInterval(function(){
+      var t=now();
+      for(var i=0;i<L.length;i++){ var r=L[i]; if(r.dead||CFG.keep[r.coll]) continue;
+        var lim=(r.coll==='public_profiles')?90000:CFG.idleMs;
+        if(t-r.last>lim) close(r);
+      }
+    },10000);
+    var ds=DP.onSnapshot;
+    DP.onSnapshot=function(){
+      var rec={coll:collOf(String(this.path||'')), last:now(), dead:false, unsub:null};
+      var args=[].slice.call(arguments);
+      if(typeof args[0]==='function'){ var f=args[0]; args[0]=function(){ rec.last=now(); return f.apply(this,arguments); }; }
+      var un=ds.apply(this,args);
+      rec.unsub=(typeof un==='function')?un:null;
+      track(rec);
+      return function(){ close(rec); };
+    };
+    var qs=QP.onSnapshot;
+    QP.onSnapshot=function(){
+      var base=''; try{ base=String(this.__rcBase||''); }catch(e){}
+      var rec={coll:collOf(base), last:now(), dead:false, unsub:null};
+      var args=[].slice.call(arguments);
+      if(typeof args[0]==='function'){ var f=args[0]; args[0]=function(){ rec.last=now(); return f.apply(this,arguments); }; }
+      var un=qs.apply(this,args);
+      rec.unsub=(typeof un==='function')?un:null;
+      track(rec);
+      return function(){ close(rec); };
+    };
+    var W={dg:DP.get, dsn:DP.onSnapshot, qg:QP.get, qsn:QP.onSnapshot};
+    setInterval(function(){
+      try{
+        if(DP.get!==W.dg){ DP.get=W.dg; C.reassert++; }
+        if(DP.onSnapshot!==W.dsn){ DP.onSnapshot=W.dsn; C.reassert++; }
+        if(QP.get!==W.qg){ QP.get=W.qg; C.reassert++; }
+        if(QP.onSnapshot!==W.qsn){ QP.onSnapshot=W.qsn; C.reassert++; }
+      }catch(e){}
+    },250);
+    C.stat=function(){ var live=0; for(var i=0;i<L.length;i++) if(!L[i].dead) live++;
+      return {hits:C.hits,misses:C.misses,dedup:C.dedup,bypass:C.bypass,invalid:C.invalid,
+              opened:C.opened,closed:C.closed,live:live,size:Object.keys(C.store).length,reassert:C.reassert}; };
+    C.clear=function(){ C.store={}; };
+    C.reset=function(){ try{ sessionStorage.removeItem(SK); }catch(e){} C.hits=C.misses=C.dedup=C.bypass=C.invalid=C.opened=C.closed=C.reassert=0; };
+  }
+  install();
+})();}catch(e){}</script>
 <script id="saidi-fs-gate">
 /* ===== saidi-fs-gate: cut Firestore reads at page load =====
    Every onSnapshot in the game goes through this gate.
@@ -7804,7 +7941,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=552,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=553,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
