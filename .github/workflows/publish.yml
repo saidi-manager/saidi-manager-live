@@ -212,6 +212,14 @@ jobs:
           cp audio/* site/audio/
           for a in app-192.png app-512.png app-maskable-192.png app-maskable-512.png apple-touch-icon.png favicon.ico favicon-16.png favicon-32.png favicon-48.png version.json; do [ -f "$a" ] && cp "$a" site/; done || true
           python3 - <<'PY'
+          import json
+          d = json.load(open('version.json'))
+          body = 'window.__saidiVersionFile=' + json.dumps(d, ensure_ascii=False, separators=(',', ':')) + ';'
+          cb = 'try{if(typeof window.__saidiVersionCb==="function")window.__saidiVersionCb(window.__saidiVersionFile)}catch(e){}'
+          open('site/version.js', 'w', encoding='utf-8').write(body + cb + '\n')
+          print('version.js:', body + cb)
+          PY
+          python3 - <<'PY'
           import hashlib, json, os, datetime
           site = 'site'
           files = []
@@ -957,10 +965,18 @@ jobs:
               assert hashlib.md5(data).hexdigest() == f['md5'], ('md5', f['name'])
           print('manifest ok:', len(files), 'files, build', m['build'])
           PY
+          BUILD_HTML=$(grep -o 'SAIDI_BUILD=[0-9][0-9]*' site/index.html | head -1 | cut -d= -f2)
+          BUILD_JSON=$(python3 -c "import json;print(json.load(open('site/version.json'))['build'])")
+          echo "build check: index.html=$BUILD_HTML version.json=$BUILD_JSON"
+          test -n "$BUILD_HTML"
+          test "$BUILD_HTML" = "$BUILD_JSON"
+          echo "version.js (info only, not a gate):"
+          ls -l site/version.js
+          grep -o 'window.__saidiVersionFile=' site/version.js || true
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 2130307
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "aae62fc6ea2d8d92d31a90905a65c751"
+          test "$(stat -c%s site/index.html)" -eq 2257902
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "c39bbe66742cf2a79431c83220cb4a85"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 897
@@ -976,7 +992,7 @@ jobs:
           stat -c%s site/sw.js
           md5sum site/sw.js
           test "$(stat -c%s site/sw.js)" -eq 5704
-          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "06e03e7c0e8134e53edc694041cc251f"
+          test "$(md5sum site/sw.js | cut -d' ' -f1)" = "a87fef45aba0e91c2517698f565ac1ec"
           stat -c%s site/app-192.png
           md5sum site/app-192.png
           test "$(stat -c%s site/app-192.png)" -eq 54988
@@ -1019,7 +1035,7 @@ jobs:
           stat -c%s site/version.json
           md5sum site/version.json
           test "$(stat -c%s site/version.json)" -eq 147
-          test "$(md5sum site/version.json | cut -d' ' -f1)" = "7231e15d79ba4ac34d9b740fac24b94c"
+          test "$(md5sum site/version.json | cut -d' ' -f1)" = "196105b047703896ee985fc43b1fdcfc"
           FILE=$(python3 -c "import json;print(json.load(open('site/version.json'))['file'])")
           test -f "site/$FILE"
       - uses: actions/configure-pages@v5
@@ -1028,4 +1044,3 @@ jobs:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v4
-
