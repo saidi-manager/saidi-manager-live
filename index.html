@@ -91,6 +91,175 @@
   var n = 0, iv = setInterval(function () { try { migrate(); } catch (e) {} if (++n > 120) clearInterval(iv); }, 500);
   try { window.addEventListener('saidi:auth', function () { try { migrate(); } catch (e) {} }); } catch (e) {}
 })();
+</script>
+<script id="saidi-autoheal-516">
+/* ===== SAIDI-AUTOHEAL-516 =====
+   استرجاع أوتوماتيك من مستند الحفظ نفسه (المستند بس، مفيش مفاتيح عامة).
+   الشرط: إيميل المستند = الحساب. وبيشتغل بس لما المحلي فاضي/أقل.
+   مفيش أي كتابة على Firestore هنا — كتابة localStorage بس. */
+(function () {
+  'use strict';
+  if (window.__SAIDI_AUTOHEAL_516) return;
+  window.__SAIDI_AUTOHEAL_516 = 'v1';
+
+  var K_SCHED = 'saidi_league_sched_v15', K_CUP = 'saidi_cup_sched_v14',
+      K_STAND = 'saidi_standings_by_acct_v1', K_META = 'saidi_league_meta_v17';
+  var LOG = { runs: 0, last: null };
+  window.__SAIDI_AUTOHEAL_STAT = LOG;
+
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function ss(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function j(k) { try { var v = ls(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function acct() {
+    var o = String(ls('saidi_state_owner_v1') || '').toLowerCase().trim();
+    if (o) return o;
+    try { var u = JSON.parse(ls('saidi_curr_user_v13') || 'null'); return u ? String(u.email || u.id || '').toLowerCase().trim() : ''; } catch (e) { return ''; }
+  }
+  function played(arr) {
+    var n = 0;
+    (Array.isArray(arr) ? arr : []).forEach(function (m) {
+      if (!m) return;
+      var sc = String(m.score == null ? '' : m.score);
+      var p = sc.split(/\s*-\s*/);
+      if (p.length < 2) return;
+      if (!/^\d+$/.test(p[0].trim()) || !/^\d+$/.test(p[1].trim())) return;
+      n++;
+    });
+    return n;
+  }
+  function pts(arr) {
+    var t = 0;
+    (Array.isArray(arr) ? arr : []).forEach(function (r) { t += Number(r && r.pts) || 0; });
+    return t;
+  }
+
+  window.__saidiAutoHeal516 = function (doc) {
+    var out = { at: Date.now(), standings: false, schedule: false, cup: false, meta: false,
+                adoptedScorers: false, adoptedAssists: false, skip: '' };
+    try {
+      LOG.runs++;
+      if (!doc) { out.skip = 'no-doc'; return out; }
+      var em = acct();
+      if (!em) { out.skip = 'no-account'; return out; }
+      var docEmail = String(doc.email || '').toLowerCase().trim();
+      if (docEmail !== em) { out.skip = 'email-mismatch'; return out; }   /* المصدر لازم يكون مستند الحساب نفسه */
+
+      var docStand = Array.isArray(doc.standings) ? doc.standings : [];
+      var docSched = Array.isArray(doc.leagueSchedule) ? doc.leagueSchedule : [];
+      var docCup = Array.isArray(doc.cupMatches) ? doc.cupMatches : [];
+      var docPlayed = played(docSched) + played(docCup);
+      var docPts = pts(docStand);
+      out.doc = { played: docPlayed, pts: docPts, standRows: docStand.length };
+
+      var byAcct = j(K_STAND) || {};
+      var cur = Array.isArray(byAcct[em]) ? byAcct[em] : (Array.isArray(byAcct[em]) ? byAcct[em] : null);
+      var curPts = pts(cur);
+      var localSched = j(K_SCHED) || [];
+      var localPlayed = played(localSched);
+      out.local = { played: localPlayed, pts: curPts, schedRows: (localSched || []).length };
+
+      /* ١) الترتيب: مستند فيه نقاط والمحلي أصفار → يتبنّى */
+      if (docPts > 0 && docStand.length && curPts === 0) {
+        byAcct[em] = docStand;
+        if (ss(K_STAND, JSON.stringify(byAcct))) out.standings = true;
+      }
+      /* ٢) الجدول: مستند فيه ماتشات ملعوبة أكتر والمحلي فاضي/أقل → يتبنّى */
+      if (docSched.length && played(docSched) > localPlayed) {
+        if (ss(K_SCHED, JSON.stringify(docSched))) out.schedule = true;
+      }
+      /* ٣) الكأس بنفس المنطق */
+      var localCup = j(K_CUP) || [];
+      if (docCup.length && played(docCup) > played(localCup)) {
+        if (ss(K_CUP, JSON.stringify(docCup))) out.cup = true;
+      }
+      /* ٣ب) الهدافون/الصناعة: مستند فيه أهداف والمحلي أقل → يتبنّى */
+      var localSc = j('saidi_top_scorers_v15') || [];
+      var docSc = Array.isArray(doc.topScorers) ? doc.topScorers : [];
+      var gLocal = 0, gDoc = 0;
+      (localSc || []).forEach(function (r) { gLocal += Number(r && (r.goals != null ? r.goals : r.g) || 0) || 0; });
+      docSc.forEach(function (r) { gDoc += Number(r && (r.goals != null ? r.goals : r.g) || 0) || 0; });
+      out.scorers = { local: gLocal, doc: gDoc };
+      if (gDoc > gLocal && docSc.length) { if (ss('saidi_top_scorers_v15', JSON.stringify(docSc))) out.adoptedScorers = true; }
+      var localAs = j('saidi_top_assists_v15') || [];
+      var docAs = Array.isArray(doc.topAssists) ? doc.topAssists : [];
+      var aLocal = 0, aDoc = 0;
+      (localAs || []).forEach(function (r) { aLocal += Number(r && (r.assists != null ? r.assists : r.a) || 0) || 0; });
+      docAs.forEach(function (r) { aDoc += Number(r && (r.assists != null ? r.assists : r.a) || 0) || 0; });
+      if (aDoc > aLocal && docAs.length) { if (ss('saidi_top_assists_v15', JSON.stringify(docAs))) out.adoptedAssists = true; }
+
+      /* ٤) الميتا لو ناقصة محليًا */
+      if (doc.leagueMeta && !j(K_META)) { if (ss(K_META, JSON.stringify(doc.leagueMeta))) out.meta = true; }
+
+      LOG.last = out;
+      if (out.standings || out.schedule || out.cup || out.meta || out.adoptedScorers || out.adoptedAssists) {
+        try { console.log('[saidi-heal] استرجاع من المستند: ' + JSON.stringify({ s: out.standings, g: out.schedule, c: out.cup, m: out.meta })); } catch (e) {}
+      }
+      return out;
+    } catch (e) { out.skip = 'error:' + String(e && e.message || e); return out; }
+  };
+})();
+</script>
+<script id="saidi-diag-516">
+/* ===== SAIDI-DIAG-516 =====
+   سطر تشخيص جوه شاشة الإعدادات: رقم البيلد + عدد ماتشات الجدول المحلي + عدد السحابي.
+   بيقرأ من localStorage وحالة الحارس بس — صفر Firestore. */
+(function () {
+  'use strict';
+  if (window.__SAIDI_DIAG_516) return;
+  window.__SAIDI_DIAG_516 = 'v1';
+  var K_SCHED = 'saidi_league_sched_v15', K_CUP = 'saidi_cup_sched_v14';
+
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function j(k) { try { var v = ls(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function played(arr) {
+    var n = 0;
+    (Array.isArray(arr) ? arr : []).forEach(function (m) {
+      if (!m) return;
+      var p = String(m.score == null ? '' : m.score).split(/\s*-\s*/);
+      if (p.length < 2) return;
+      if (!/^\d+$/.test(p[0].trim()) || !/^\d+$/.test(p[1].trim())) return;
+      n++;
+    });
+    return n;
+  }
+  function build() {
+    try { if (window.SAIDI_BUILD) return String(window.SAIDI_BUILD); } catch (e) {}
+    try { var m = String(document.documentElement.innerHTML).match(/SAIDI_BUILD\s*=\s*(\d+)/); if (m) return m[1]; } catch (e) {}
+    return '?';
+  }
+  function line() {
+    var local = played(j(K_SCHED)) + played(j(K_CUP));
+    var g = window.__SAIDI_WRITE_GUARD;
+    var cloud = (g && g.readOk) ? String(g.cloudPlayed) : '—';
+    var healed = window.__SAIDI_AUTOHEAL_STAT && window.__SAIDI_AUTOHEAL_STAT.last;
+    var h = (healed && (healed.standings || healed.schedule || healed.cup)) ? ' · استرجاع ✅' : '';
+    return 'نسخة ' + build() + ' · جدول: ' + local + ' ماتش · سحابة: ' + cloud + h;
+  }
+  function inject() {
+    var p = document.getElementById('saidi-settings-page');
+    if (!p) return;
+    var el = p.querySelector('#saidi-diag-516');
+    if (el) { var __t = line(); if (el.textContent !== __t) el.textContent = __t; return; } /* SAIDI-DIAG-LOOPFIX-516 */
+    var nodes = p.querySelectorAll('div,li,p,span');
+    var host = null;
+    for (var i = 0; i < nodes.length; i++) {
+      if ((nodes[i].textContent || '').indexOf('رقم البيلد') >= 0 && nodes[i].children.length <= 2) { host = nodes[i]; break; }
+    }
+    el = document.createElement('div');
+    el.id = 'saidi-diag-516';
+    el.style.cssText = 'margin:8px 2px;padding:8px 10px;border-radius:10px;background:rgba(148,163,184,.12);' +
+      'color:#cbd5e1;font-size:12px;font-weight:700;direction:rtl;text-align:right';
+    el.textContent = line();
+    if (host && host.parentNode) host.parentNode.insertBefore(el, host.nextSibling);
+    else p.appendChild(el);
+  }
+  try {
+    var mo = new MutationObserver(function () { inject(); });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', inject);
+    setInterval(inject, 1500);
+  } catch (e) {}
+})();
 </script><script id="saidi-save-banner-514">
 /* saidi-save-banner-514: ضمان إن اللاعب يشوف إن الحفظ واقف.
    التطبيق بيرسم بانر لما cloudState = error/stale، ومابيرسمش لما = paused (الحصة).
@@ -6854,7 +7023,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=515,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=516,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
@@ -15946,7 +16115,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   var K_USER = 'saidi_curr_user_v13', K_OWNER = 'saidi_state_owner_v1',
       K_LOCAL = 'saidi_local_only_v1', K_SEEN = 'saidi_career_seen_ms_v1';
   var G = { readOk: false, readAt: 0, readUser: '', pending: 0, failedAt: 0,
-            blocked: 0, lastBlock: null, cloudPlayed: 0, cloudSavedAt: 0, localAhead: false };
+            blocked: 0, lastBlock: null, cloudPlayed: 0, cloudSavedAt: 0, cloudGoals: 0, localAhead: false,
+            masked: 0, lastMask: null };
   window.__SAIDI_WRITE_GUARD = G;
 
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -15974,11 +16144,54 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     try { if (obj) { count(obj.leagueSchedule); count(obj.cupMatches); } } catch (e) {}
     return n;
   }
-  function localPlayed() {
+  /* حقول الدوري اللي لسه على الجهاز بس: بتتحقن في نفس جسم الحفظ */
+  var EXTRA = [['topScorers', 'saidi_top_scorers_v15'], ['topAssists', 'saidi_top_assists_v15'],
+               ['roundBest', 'saidi_round_best_v1'], ['cupSched', 'saidi_cup_sched_v14'],
+               ['leagueFin', 'saidi_league_fin_v14'], ['cupFin', 'saidi_cup_fin_v14']];
+
+  function goalsOf(list) {
     var n = 0;
-    try { n += playedOf({ leagueSchedule: JSON.parse(ls('saidi_league_sched_v15') || '[]') }); } catch (e) {}
-    try { n += playedOf({ cupMatches: JSON.parse(ls('saidi_cup_sched_v14') || '[]') }); } catch (e) {}
+    if (!Array.isArray(list)) return 0;
+    for (var i = 0; i < list.length; i++) { var r = list[i]; if (r) n += Number(r.goals != null ? r.goals : (r.g != null ? r.g : (r.value != null ? r.value : 0))) || 0; }
     return n;
+  }
+  function extrasFromLocal() {
+    var out = {};
+    for (var i = 0; i < EXTRA.length; i++) {
+      var k = EXTRA[i][0], key = EXTRA[i][1];
+      var raw = ls(key);
+      if (!raw) continue;
+      try { out[k] = JSON.parse(raw); } catch (e) {}
+    }
+    return out;
+  }
+  function augment(data) {
+    try {
+      if (!data || typeof data !== 'object') return data;
+      var loc = extrasFromLocal();
+      for (var k in loc) {
+        if (!Object.prototype.hasOwnProperty.call(loc, k)) continue;
+        if (data[k] === undefined || data[k] === null) data[k] = loc[k];
+      }
+    } catch (e) {}
+    return data;
+  }
+
+  function localPlayed() {
+    var sched = 0, cup = 0, store = 0;
+    try { sched = playedOf({ leagueSchedule: JSON.parse(ls('saidi_league_sched_v15') || '[]') }); } catch (e) {}
+    try { cup = playedOf({ cupMatches: JSON.parse(ls('saidi_cup_sched_v14') || '[]') }); } catch (e) {}
+    /* الستور v2 هو المصدر اللي بيعيد كتابة الجدول، فبنحسبه كمان */
+    try {
+      var st = JSON.parse(ls('saidi_league_fixtures_v2') || 'null');
+      if (st && Array.isArray(st.fixtures)) {
+        for (var i = 0; i < st.fixtures.length; i++) {
+          var f = st.fixtures[i];
+          if (f && Array.isArray(f.score) && f.score.length === 2 && (Number(f.score[0]) || f.score[0] === 0)) store++;
+        }
+      }
+    } catch (e) {}
+    return Math.max(sched, store) + cup;
   }
 
   function reason() {
@@ -16016,6 +16229,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
                 try { ex = !!(snap && snap.exists); d = ex && snap.data ? snap.data() : null; } catch (e2) {}
                 G.cloudPlayed = d ? playedOf(d) : 0;
                 G.cloudSavedAt = d ? (Number(d.savedAtMs) || 0) : 0;
+                G.cloudGoals = d ? goalsOf(d.topScorers) : 0;
+                try { if (d && window.__saidiAutoHeal516) window.__saidiAutoHeal516(d); } catch (e4) {}
                 /* قاعدة الدمج: ممنوع صفر تقدم يكتب فوق تقدم.
                    المحلي يكسب لو جولاته أكتر بوضوح، ويتكتب لفوق. */
                 var lp = localPlayed();
@@ -16042,8 +16257,17 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
           markPending();
           if (typeof args[0] === 'function') {
             var cb = args[0];
-            args[0] = function () {
+            args[0] = function (snap) {
+              var d0 = null;
+              try { d0 = (snap && snap.exists && snap.data) ? snap.data() : null; } catch (e4) {}
+              try { if (d0 && window.__saidiAutoHeal516) window.__saidiAutoHeal516(d0); } catch (e4) {}
               try { markRead(curEmail()); } catch (e) {}
+              try {
+                if (d0 && snap && snap.exists) {
+                  var m = maskSnap(snap, 'snapshot');
+                  if (m !== snap) return cb.call(this, m);
+                }
+              } catch (e5) {}
               return cb.apply(this, arguments);
             };
           }
@@ -16061,17 +16285,45 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       var pp = playedOf(data);
       if (pp === 0) why = 'zero-over-progress';
     }
+    if (!why && data && G.cloudGoals > 0 && goalsOf(data.topScorers) === 0) why = 'zero-scorers-over-progress';
     if (!why) return false;
     G.blocked++; G.lastBlock = { why: why, at: Date.now(), path: String(path || '') };
     try { console.warn('[saidi-guard] career_saves write blocked (' + why + ')'); } catch (e) {}
     return true;
   }
 
+  function maskSnap(snap, why) {
+    try {
+      if (!snap || !snap.exists || !snap.data) return snap;
+      var d = snap.data() || {};
+      if (!(localPlayed() > playedOf(d))) return snap;
+      G.masked++; G.lastMask = { why: why, at: Date.now(), local: localPlayed(), cloud: playedOf(d) };
+      try { console.warn('[saidi-guard] masked savedAtMs (' + why + '): local ahead'); } catch (e) {}
+      return {
+        id: snap.id, exists: true, metadata: snap.metadata,
+        data: function () { var o = {}; for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k)) o[k] = d[k]; o.savedAtMs = 0; return o; },
+        get: function (f) { return this.data()[f]; }
+      };
+    } catch (e) { return snap; }
+  }
+
   function hookWrites(F) {
     var TR = F.Transaction && F.Transaction.prototype;
+    if (TR && TR.get && !TR.__saidiGuardTxRead) {
+      var tg = TR.get;
+      TR.get = function (ref) {
+        var p = tg.apply(this, arguments);
+        if (isCareer(ref && ref.path) && p && typeof p.then === 'function') {
+          return p.then(function (snap) { return maskSnap(snap, 'tx-get'); });
+        }
+        return p;
+      };
+      TR.__saidiGuardTxRead = 1;
+    }
     if (TR && TR.set && !TR.__saidiGuardWrite) {
       var ts = TR.set;
       TR.set = function (ref, data) {
+        if (isCareer(ref && ref.path)) data = augment(data);
         if (isCareer(ref && ref.path) && block(ref.path, data)) throw new Error('saidi-guard:' + G.lastBlock.why);
         return ts.apply(this, arguments);
       };
@@ -16081,6 +16333,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     if (DR && DR.set && !DR.__saidiGuardWrite) {
       var ds = DR.set;
       DR.set = function (data) {
+        if (isCareer(this && this.path)) data = augment(data);
         if (isCareer(this && this.path) && block(this.path, data)) return Promise.reject(new Error('saidi-guard:' + G.lastBlock.why));
         return ds.apply(this, arguments);
       };
@@ -16104,7 +16357,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       a.__saidiGuardAuth = 1;
       a.onAuthStateChanged(function (u) {
         G.readOk = false; G.readAt = 0; G.readUser = ''; G.pending = 0;
-        G.failedAt = 0; G.cloudPlayed = 0; G.cloudSavedAt = 0; G.localAhead = false;
+        G.failedAt = 0; G.cloudPlayed = 0; G.cloudSavedAt = 0; G.cloudGoals = 0; G.localAhead = false;
         try { if (u && u.email) forceCloudWins(); } catch (e) {}
       });
       return true;
@@ -16127,7 +16380,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 
   window.__SAIDI_WRITE_GUARD_STAT = function () {
     return { readOk: G.readOk, readUser: G.readUser, pending: G.pending, failedAt: G.failedAt,
-      cloudPlayed: G.cloudPlayed, localPlayed: localPlayed(), localAhead: G.localAhead, owner: ownerId(), email: curEmail(), localOnly: localOnly(),
+      cloudPlayed: G.cloudPlayed, localPlayed: localPlayed(), localAhead: G.localAhead, cloudGoals: G.cloudGoals, masked: G.masked, lastMask: G.lastMask, owner: ownerId(), email: curEmail(), localOnly: localOnly(),
       blocked: G.blocked, last: G.lastBlock, allow: allow(), why: reason() };
   };
 })();
@@ -17075,7 +17328,67 @@ body:not(.sm-nav-open) .sm-nav-btn > .sa-chev{display:none!important}
     } catch (e) {}
   }, 400);
 })();
-</script><style id="saidi-team3-cousins-css">
+</script><style id="saidi-team3-nav5-css">
+/* SAIDI-UI-TEAM3-NAV5-1 */
+#sa-bnav [data-k="cousins"]{display:none!important}
+#sa-bnav .sa-bn .sa-fr{display:none}
+#sa-bnav .sa-bn .sa-fr.on{display:block;position:absolute;top:2px;right:calc(50% + 8px);min-width:15px;height:15px;padding:0 3px;border-radius:999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;line-height:15px;text-align:center;font-style:normal;border:1.5px solid #0f2a1d;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+#sa-bnav .sa-bn .sa-fr.on::after{content:attr(data-n)}
+#saidi-cousins-inject{display:flex;align-items:center;gap:10px;margin:8px 0;padding:12px;border-radius:16px;border:1px solid rgba(232,198,106,.5);background:linear-gradient(160deg,#1d5a38,#0f3322);cursor:pointer}
+#saidi-cousins-inject .ic{width:38px;height:38px;border-radius:12px;background:rgba(232,198,106,.15);display:flex;align-items:center;justify-content:center;color:#e8c66a}
+#saidi-cousins-inject .tx{flex:1;min-width:0}
+#saidi-cousins-inject .n{font-size:13.5px;font-weight:900;color:#f7f3e7}
+#saidi-cousins-inject .s{font-size:10.5px;color:#a9c4b2;margin-top:2px}
+#saidi-cousins-inject .go{font-size:11px;font-weight:900;color:#e8c66a;white-space:nowrap}
+#saidi-cousins-inject .bd{display:none;min-width:18px;height:18px;padding:0 5px;margin-inline-end:6px;border-radius:999px;background:#ef4444;color:#fff;font-size:10px;font-weight:900;line-height:18px;text-align:center}
+#saidi-cousins-inject .bd.on{display:inline-block}
+</style>
+<script id="saidi-team3-nav5-js">
+/* SAIDI-UI-TEAM3-NAV5-1 */
+(function () {
+  if (window.__saidiT3Nav5) return; window.__saidiT3Nav5 = 1;
+  var ICON = '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.2" cy="8.4" r="3.1"/><path d="M3.4 19.4a5.8 5.8 0 0 1 11.6 0"/><path d="M15.6 5.8h4.2a1.5 1.5 0 0 1 1.5 1.5v3.6a1.5 1.5 0 0 1-1.5 1.5h-1.2l-2.1 1.8v-1.8h-.9a1.5 1.5 0 0 1-1.5-1.5V7.3a1.5 1.5 0 0 1 1.5-1.5z"/></svg>';
+  function count() {
+    var c = document.querySelector('#sa-bnav [data-k="cousins"] .sa-cnt');
+    var k = c ? parseInt((c.textContent || '').replace(/\D/g, ''), 10) : 0;
+    return k > 0 ? k : 0;
+  }
+  function openCousins() {
+    var b = document.querySelector('#sa-bnav [data-k="cousins"]');
+    if (b) { b.click(); return; }
+    try { if (window.SAIDI_ONLINE_REQ && SAIDI_ONLINE_REQ.ui && SAIDI_ONLINE_REQ.ui.open) SAIDI_ONLINE_REQ.ui.open(); } catch (e) {}
+  }
+  function mkEl(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function badgeOnMore(k) {
+    var m = document.querySelector('#sa-bnav [data-k="more"]'); if (!m) return;
+    var f = m.querySelector('.sa-fr');
+    if (!f) { f = document.createElement('i'); f.className = 'sa-fr'; m.appendChild(f); }
+    if (k) { f.setAttribute('data-n', String(k)); f.classList.add('on'); } else { f.removeAttribute('data-n'); f.classList.remove('on'); }
+  }
+  function card(k) {
+    var host = document.getElementById('saidi-cousins-inject');
+    var more = null, h = document.querySelectorAll('h1,h2,h3,div');
+    for (var i = 0; i < h.length; i++) { var tx = (h[i].innerText || '').trim(); if (tx === 'باقي الأقسام' || tx === 'المزيد من الأقسام') { more = h[i]; break; } }
+    if (!more) { if (host) host.remove(); return; }
+    if (!host) {
+      host = mkEl('div'); host.id = 'saidi-cousins-inject';
+      var ic = mkEl('div', 'ic'); ic.innerHTML = ICON; host.appendChild(ic);
+      var t = mkEl('div', 'tx'); t.appendChild(mkEl('div', 'n', 'أولاد العم')); t.appendChild(mkEl('div', 's', 'العب مع صاحبك أونلاين وشوف الطلبات')); host.appendChild(t);
+      var g = mkEl('div', 'go'); g.appendChild(mkEl('span', 'bd')); g.appendChild(document.createTextNode('افتح ›')); host.appendChild(g);
+      host.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); openCousins(); };
+      var ref = document.getElementById('sw-card-inject') || more;
+      ref.parentNode.insertBefore(host, ref.nextSibling);
+    }
+    var bd = host.querySelector('.bd');
+    if (bd) { bd.textContent = k ? String(k) : ''; if (k) bd.classList.add('on'); else bd.classList.remove('on'); }
+  }
+  function tick() { try { var k = count(); badgeOnMore(k); card(k); } catch (e) {} }
+  setInterval(tick, 1000);
+  document.addEventListener('DOMContentLoaded', tick);
+  window.addEventListener('load', tick);
+})();
+</script>
+<style id="saidi-team3-cousins-css">
 /* SAIDI-UI-TEAM3-COUSINS-NAV-1 */
 #saidi-req-btn{display:none!important}
 .sa-chooser #saidi-online-cta{display:none!important}
