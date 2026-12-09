@@ -7591,7 +7591,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=544,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=545,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
@@ -8691,7 +8691,7 @@ const saidiMountApp=()=>{ if(saidiMounted) return; saidiMounted=!0; try{ root.re
   /* ---------- read app state (never write it) ---------- */
   function matchList() {
     var a = ls('saidi_league_sched_v15'), b = ls('saidi_cup_sched_v14');
-    return [].concat(Array.isArray(a) ? a : [], Array.isArray(b) ? b : []);
+    return window.__SAIDI_RESULT_MERGE ? window.__SAIDI_RESULT_MERGE([].concat(Array.isArray(a) ? a : [], Array.isArray(b) ? b : [])) : [].concat(Array.isArray(a) ? a : [], Array.isArray(b) ? b : []);
   }
   function nextMatch() {
     var now = Date.now(), due = null, next = null, dueCount = 0;
@@ -17874,6 +17874,108 @@ body:has(#saidi-end-layer) #saidi-ev-strip{display:none !important}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+})();
+</script>
+<script id="saidi-played-round">
+/* SAIDI-PLAY-BUTTON-1 ---------------------------------------------------------
+   الجولة اللي اتلعبت مابقتش تبان إنها مستنية، وكارت الموعد مابيفضلش فاضي.
+   ١) matchList() بيدمج أي نتيجة موجودة في المخزن على سطر الجدول بتاعها،
+      فـ nextMatch / slotChip / lastPlayed بيشوفوها كملعوبة.
+   ٢) كارت الموعد بقى فيه اسم الخصم، ولو اتلعب فيه النتيجة النهائية و«خلصت»،
+      ومفيش زرار «العب الماتش» على ماتش خلص.
+   ذاكرة بس: صفر كتابة على التخزين، صفر شبكة، صفر فايربيز.
+   ------------------------------------------------------------------------- */
+(function () {
+  'use strict';
+  if (window.__SAIDI_PLAYED_ROUND && window.__SAIDI_PLAYED_ROUND.v >= 1) return;
+  var S = window.__SAIDI_PLAYED_ROUND = { v: 1, merged: 0, lastErr: '', last: null };
+  var ALLFX = 'saidi_league_fixtures_v2', META = 'saidi_league_meta_v17', SETTLE = 'saidi_last_settle_v1';
+
+  function j(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function n(x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); }
+  function sc(x) {
+    if (Array.isArray(x)) { var a = Number(x[0]), b = Number(x[1]); return (isFinite(a) && isFinite(b)) ? [a, b] : null; }
+    var m = String(x == null ? '' : x).match(/(\d+)\s*[-:]\s*(\d+)/);
+    return m ? [+m[1], +m[2]] : null;
+  }
+  function roundNo(x) {
+    if (!x) return 0;
+    var r = x.roundNo != null ? x.roundNo : (x.round != null ? x.round : null);
+    if (typeof r === 'number') return isFinite(r) ? r : 0;
+    var m = String(r == null ? '' : r).match(/\d+/);
+    return m ? Number(m[0]) : 0;
+  }
+  function seasonNo() { var m = j(META) || {}; return Number(m.seasonNo || m.season || 1) || 1; }
+  function pairKey(x, season) {
+    if (!x) return '';
+    var p = [n(x.home), n(x.away)];
+    if (p[0] > p[1]) { var t = p[0]; p[0] = p[1]; p[1] = t; }
+    return 's' + (season || seasonNo()) + '-r' + roundNo(x) + '-' + p[0] + '-vs-' + p[1];
+  }
+  function sources() {
+    var map = {}, season = seasonNo();
+    try {
+      var st = j(ALLFX);
+      if (st && Array.isArray(st.fixtures)) {
+        st.fixtures.forEach(function (f) {
+          var s = sc(f && f.score);
+          if (!s) return;
+          var k = pairKey(f, season);
+          if (k && !map[k]) map[k] = { score: s, scorers: f.scorers || null, settledAt: f.settledAt || null, home: f.home, away: f.away, playedAt: f.playedAt || null };
+        });
+      }
+    } catch (e) { S.lastErr = 'fx:' + e; }
+    try {
+      var l1 = j(SETTLE);
+      if (l1 && Array.isArray(l1.goals)) {
+        var k1 = pairKey({ home: l1.home, away: l1.away, round: l1.round }, season);
+        if (k1 && !map[k1]) map[k1] = { score: [Number(l1.goals[0]) || 0, Number(l1.goals[1]) || 0], scorers: l1.scorers || null, settledAt: l1.at || null, home: l1.home, away: l1.away, playedAt: 'settle' };
+      }
+    } catch (e) { S.lastErr = 'settle:' + e; }
+    return map;
+  }
+
+  window.__SAIDI_RESULT_MERGE = function (list) {
+    try {
+      if (!Array.isArray(list) || !list.length) return list;
+      var map = sources(), keys = Object.keys(map);
+      if (!keys.length) return list;
+      var season = seasonNo();
+      list.forEach(function (m) {
+        if (!m || !m.home || !m.away) return;
+        if (sc(m.score)) return;
+        var hit = map[pairKey(m, season)];
+        if (!hit) return;
+        var s = hit.score;
+        if (n(m.home) !== n(hit.home)) s = [s[1], s[0]];
+        m.score = s[0] + ' - ' + s[1];
+        if (!m.status) m.status = hit.playedAt === 'bot' ? 'اتحسم ' : 'انتهت ';
+        if (!m.settledAt && hit.settledAt) m.settledAt = hit.settledAt;
+        if (hit.scorers && !m.scorers) m.scorers = hit.scorers;
+        m.__mergedResult = 1;
+        S.merged++;
+        S.last = { score: m.score, home: m.home, away: m.away };
+      });
+    } catch (e) { S.lastErr = 'merge:' + String((e && e.message) || e); }
+    return list;
+  };
+
+  window.__SAIDI_SCORERS_TEXT = function (m) {
+    try {
+      var arr = m && (m.scorers || m.__scorers);
+      if (!Array.isArray(arr) || !arr.length) return '';
+      var names = arr.map(function (s) {
+        if (!s) return '';
+        var nm = typeof s === 'string' ? s : (s.name || '');
+        var mn = (s && s.min != null) ? (String(s.min) + "' ") : '';
+        return nm ? (mn + nm) : '';
+      }).filter(function (x) { return !!x; });
+      if (!names.length) return '';
+      return ' <span style="display:block;font-size:10px;color:#7f9a89;font-weight:700">الهدافين: ' + names.join('، ') + '</span>';
+    } catch (e) { return ''; }
+  };
+
+  window.__SAIDI_PLAYED_ROUND_API = { merge: window.__SAIDI_RESULT_MERGE, key: pairKey, state: S };
 })();
 </script>
 </body>
