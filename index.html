@@ -418,6 +418,329 @@ button.sa-rank-tab.sa-rank-tab-off{background:#123a26!important;border:1px solid
 .saidi-msg textarea{background:#0a2418!important;border:1px solid #2f6b46!important;color:#f7f3e7!important}
 .saidi-msg .sa-btn,.saidi-matchcard .sa-btn{box-shadow:none!important}
 </style>
+<!-- SAIDI_PATCH:deshna-only-v2 -->
+<script id="saidi-deshna-only-v2">
+/* saidi-deshna-only-v2
+   ياسر محمد جاب الله + محمود جلال في «مركز شباب مدينة دشنا» بس.
+   بيشتغل على أي شكل حفظ: النادي الحالي، أندية الجدول، أي حساب على الجهاز،
+   ومستند career_saves وقت ما يتطبق على الحالة.
+   آمن لو اشتغل ألف مرة: مالوش علامة «مرة واحدة»، بعد أول تنضيف مفيش حاجة تتشال. */
+(function () {
+  "use strict";
+  if (window.__SAIDI_DESHNA_ONLY_V2) return;
+  window.__SAIDI_DESHNA_ONLY_V2 = 1;
+
+  var NAMES = ["ياسر محمد جاب الله", "محمود جلال"];
+  var SEED = {
+    "ياسر محمد جاب الله": { pos: "RB", age: 20, rating: 63 },
+    "محمود جلال": { pos: "LW", age: 21, rating: 66 }
+  };
+  var LOGKEY = "saidi_deshna_only_log_v2";
+  var MARKKEY = "saidi_deshna_only_v2";
+  var OWNER_KEYS = ["name", "teamName", "clubName", "youthCenter", "team", "club"];
+  var PLAYER_CLUB_KEYS = ["club", "clubName", "teamName", "fromClub", "sellerClub",
+                          "boughtFrom", "currentClub", "ownerClub"];
+
+  var STAT = { removed: [], added: [], ids: {}, touched: [] };
+
+  function s(v) { return String(v == null ? "" : v).trim(); }
+  function isDishna(n) { return s(n).indexOf("دشنا") >= 0; }
+  function isSeedName(n) { return NAMES.indexOf(s(n)) >= 0; }
+  function isPlayer(p) {
+    return !!p && typeof p === "object" && !Array.isArray(p) &&
+      typeof p.name === "string" && (p.pos !== undefined || p.rating !== undefined || p.shirtNumber !== undefined);
+  }
+  function isSeedPlayer(p) { return isPlayer(p) && isSeedName(p.name); }
+
+  function ownerOf(node) {
+    for (var i = 0; i < OWNER_KEYS.length; i++) {
+      var v = node[OWNER_KEYS[i]];
+      if (typeof v === "string" && s(v)) return s(v);
+    }
+    return "";
+  }
+  function playerClub(p) {
+    for (var i = 0; i < PLAYER_CLUB_KEYS.length; i++) {
+      var v = p[PLAYER_CLUB_KEYS[i]];
+      if (typeof v === "string" && s(v)) return s(v);
+    }
+    return "";
+  }
+
+  function maxOf(list, key) {
+    var m = 0;
+    for (var i = 0; i < list.length; i++) {
+      var v = Number(list[i] && list[i][key]);
+      if (isFinite(v) && v > m) m = v;
+    }
+    return m;
+  }
+  /* قيمة اللاعب: من أقرب لاعب في نفس القايمة (بيانات حقيقية، مش رقم مُختَرع) */
+  function valueNear(list, rating) {
+    var best = null, bestDiff = 1e9;
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i];
+      if (!isPlayer(p)) continue;
+      var r = Number(p.rating), v = Number(p.value);
+      if (!isFinite(r) || !isFinite(v) || v <= 0) continue;
+      var d = Math.abs(r - rating);
+      if (d < bestDiff) { bestDiff = d; best = v; }
+    }
+    return best == null ? 0 : best;
+  }
+  function makeSeed(name, list) {
+    var cfg = SEED[name];
+    return {
+      id: maxOf(list, "id") + 1,
+      shirtNumber: maxOf(list, "shirtNumber") + 1,
+      name: name,
+      pos: cfg.pos,
+      age: cfg.age,
+      rating: cfg.rating,
+      fitness: 95,
+      morale: 92,
+      contractYears: 3,
+      matchesNotPlayed: 0,
+      value: valueNear(list, cfg.rating),
+      status: "بديل",
+      injuryMatches: 0,
+      injuryReason: "",
+      isCaptain: false,
+      isPenaltyTaker: false,
+      isCornerTaker: false,
+      isFreeKickTaker: false,
+      onSale: false,
+      onLoan: false,
+      salePrice: 0,
+      sellerCoach: null,
+      seedDeshna: true
+    };
+  }
+
+  function drop(list, i, owner, why) {
+    var p = list[i];
+    STAT.removed.push({ name: s(p && p.name), owner: s(owner), why: why });
+    if (p && p.id != null) STAT.ids[s(p.id)] = 1;
+    list.splice(i, 1);
+  }
+
+  /* قايمة لاعبين لنادي معروف (أو مجهول) */
+  function fixList(list, owner) {
+    if (!Array.isArray(list) || !list.length) return false;
+    var changed = false, i, name;
+    var known = !!s(owner);
+    if (known && isDishna(owner)) {
+      var seen = {};
+      for (i = list.length - 1; i >= 0; i--) {
+        if (!isSeedPlayer(list[i])) continue;
+        name = s(list[i].name);
+        if (seen[name]) { drop(list, i, owner, "dup"); changed = true; }
+        else seen[name] = 1;
+      }
+      for (var k = 0; k < NAMES.length; k++) {
+        name = NAMES[k];
+        if (!seen[name]) {
+          list.push(makeSeed(name, list));
+          STAT.added.push({ name: name, owner: s(owner) });
+          changed = true;
+        }
+      }
+      return changed;
+    }
+    /* مش دشنا: امسح كل نسخة */
+    for (i = list.length - 1; i >= 0; i--) {
+      if (!isSeedPlayer(list[i])) continue;
+      if (!known) {
+        var pc = playerClub(list[i]);
+        if (pc && isDishna(pc)) continue;          /* اللاعب نفسه بيقول دشنا: سيبه */
+        if (!pc) continue;                          /* مش عارفين صاحبه: سيبها وأسجلها */
+      }
+      drop(list, i, owner || "(مجهول)", "wrong-club");
+      changed = true;
+    }
+    return changed;
+  }
+
+  function allPlayers(arr) {
+    if (!Array.isArray(arr) || !arr.length) return false;
+    for (var i = 0; i < arr.length; i++) if (!isPlayer(arr[i])) return false;
+    return true;
+  }
+  function anyPlayer(arr) {
+    if (!Array.isArray(arr) || !arr.length) return false;
+    for (var i = 0; i < arr.length; i++) if (isPlayer(arr[i])) return true;
+    return false;
+  }
+  function allNumbers(arr) {
+    if (!Array.isArray(arr) || !arr.length) return false;
+    for (var i = 0; i < arr.length; i++) if (typeof arr[i] !== "number") return false;
+    return true;
+  }
+
+  /* المشي على الشجرة كلها: أي قايمة لاعبين بتتعامل معاها بناديها */
+  function walk(node, owner, depth) {
+    if (!node || typeof node !== "object" || depth > 12) return false;
+    if (Array.isArray(node)) {
+      var ch = false;
+      for (var i = 0; i < node.length; i++) if (walk(node[i], owner, depth + 1)) ch = true;
+      return ch;
+    }
+    var team = ownerOf(node) || s(owner);
+    var changed = false;
+    for (var k in node) {
+      if (!Object.prototype.hasOwnProperty.call(node, k)) continue;
+      var v = node[k];
+      if (Array.isArray(v)) {
+        if (allPlayers(v)) {
+          if (fixList(v, team)) changed = true;
+        } else if (anyPlayer(v)) {
+          for (var j = 0; j < v.length; j++) if (walk(v[j], team, depth + 1)) changed = true;
+        } else if (walk(v, team, depth + 1)) {
+          changed = true;
+        }
+      } else if (v && typeof v === "object") {
+        if (walk(v, team, depth + 1)) changed = true;
+      }
+    }
+    return changed;
+  }
+
+  /* تشكيلات: أي مصفوفة أرقام تحت مفتاح تشكيلة تتشال منها ids اللي اتمسحت */
+  function fixLineups(node, depth) {
+    if (!node || typeof node !== "object" || depth > 12) return false;
+    var changed = false;
+    if (Array.isArray(node)) {
+      for (var i = 0; i < node.length; i++) if (fixLineups(node[i], depth + 1)) changed = true;
+      return changed;
+    }
+    for (var k in node) {
+      if (!Object.prototype.hasOwnProperty.call(node, k)) continue;
+      var v = node[k];
+      if (Array.isArray(v) && allNumbers(v) && /lineup|xi|starting|formation|chosen/i.test(k)) {
+        var out = [];
+        for (var j = 0; j < v.length; j++) if (!STAT.ids[s(v[j])]) out.push(v[j]);
+        if (out.length !== v.length) { node[k] = out; changed = true; }
+      } else if (v && typeof v === "object") {
+        if (fixLineups(v, depth + 1)) changed = true;
+      }
+    }
+    return changed;
+  }
+
+  function logIt(where) {
+    try {
+      var lg = [];
+      try { lg = JSON.parse(localStorage.getItem(LOGKEY) || "[]") || []; } catch (e) { lg = []; }
+      lg.unshift({
+        at: Date.now(),
+        where: s(where),
+        removed: STAT.removed.slice(0, 12),
+        added: STAT.added.slice(0, 12),
+        removedCount: STAT.removed.length,
+        addedCount: STAT.added.length
+      });
+      localStorage.setItem(LOGKEY, JSON.stringify(lg.slice(0, 20)));
+      localStorage.setItem(MARKKEY, JSON.stringify({ at: Date.now(), removed: STAT.removed.length, added: STAT.added.length }));
+    } catch (e) {}
+    try { window.__saidiDeshnaOnlyReport = { where: s(where), removed: STAT.removed.slice(), added: STAT.added.slice() }; } catch (e) {}
+  }
+
+  /* نقطة الدخول: أي شكل حفظ (مستند career_saves أو نادي أو حالة) */
+  window.__saidiDeshnaFixDoc = function (root) {
+    if (!root || typeof root !== "object") return root;
+    try {
+      var before = STAT.removed.length + STAT.added.length;
+      walk(root, "", 0);
+      fixLineups(root, 0);
+      if (STAT.removed.length + STAT.added.length > before) {
+        window.__saidiDeshnaDirty = true;
+        logIt("doc");
+      }
+    } catch (e) {}
+    return root;
+  };
+
+  /* كنس الستوريدج: كل مفتاح فيه الاسمين بيتنضف ويتكتب تاني */
+  window.__saidiDeshnaSweepStorage = function () {
+    var keys = [], i, k, raw, val, before;
+    try {
+      for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (k) keys.push(k); }
+    } catch (e) { return 0; }
+    /* مرور 1: الأندية والقوايم */
+    for (i = 0; i < keys.length; i++) {
+      k = keys[i];
+      try { raw = localStorage.getItem(k); } catch (e) { continue; }
+      if (!raw || raw.length < 20) continue;
+      if (raw.indexOf(NAMES[0]) < 0 && raw.indexOf(NAMES[1]) < 0) continue;
+      try { val = JSON.parse(raw); } catch (e) { continue; }
+      if (!val || typeof val !== "object") continue;
+      before = STAT.removed.length + STAT.added.length;
+      if (k === "saidi_lineups_by_acct_v1") { continue; }
+      walk(val, "", 0);
+      if (STAT.removed.length + STAT.added.length > before) {
+        try { localStorage.setItem(k, JSON.stringify(val)); STAT.touched.push(k); } catch (e) {}
+      }
+    }
+    /* مرور 2: التشكيلات بعد ما عرفنا الـids اللي اتمسحت */
+    for (i = 0; i < keys.length; i++) {
+      k = keys[i];
+      try { raw = localStorage.getItem(k); } catch (e) { continue; }
+      if (!raw || raw.length < 10) continue;
+      try { val = JSON.parse(raw); } catch (e) { continue; }
+      if (!val || typeof val !== "object") continue;
+      if (k === "saidi_lineups_by_acct_v1") {
+        var touched = false;
+        for (var acct in val) {
+          if (!Object.prototype.hasOwnProperty.call(val, acct)) continue;
+          if (!Array.isArray(val[acct])) continue;
+          var keep = [];
+          for (var j = 0; j < val[acct].length; j++) if (!STAT.ids[s(val[acct][j])]) keep.push(val[acct][j]);
+          if (keep.length !== val[acct].length) { val[acct] = keep; touched = true; }
+        }
+        if (touched) { try { localStorage.setItem(k, JSON.stringify(val)); STAT.touched.push(k); } catch (e) {} }
+        continue;
+      }
+      if (fixLineups(val, 0)) { try { localStorage.setItem(k, JSON.stringify(val)); STAT.touched.push(k); } catch (e) {} }
+    }
+    if (STAT.removed.length || STAT.added.length) logIt("storage");
+    return STAT.removed.length + STAT.added.length;
+  };
+
+  /* شبكة أمان: أي نادي بيتحط في حالة التطبيق (بما فيها النادي اللي جاي من career_saves)
+     بيتنضف قبل ما يترسم. مابنغيرش typeof ولا بنلمس الدالة قبل ما تتعرّف. */
+  window.__saidiWrapSetClub = function () {
+    try {
+      var f = window.__saidiSetClub;
+      if (typeof f !== "function" || f.__deshnaWrap) return;
+      var w = function () {
+        var args = [].slice.call(arguments);
+        if (args.length) {
+          try {
+            var fixed = window.__saidiDeshnaFixDoc({ club: args[0] });
+            if (fixed && fixed.club !== undefined) args[0] = fixed.club;
+            try {
+              if (window.__saidiState && window.__saidiState.current) window.__saidiState.current.club = args[0];
+            } catch (e) {}
+          } catch (e) {}
+        }
+        return f.apply(this, args);
+      };
+      w.__deshnaWrap = 1;
+      window.__saidiSetClub = w;
+    } catch (e) {}
+  };
+  (function () {
+    var ticks = 0;
+    var iv = setInterval(function () {
+      ticks++;
+      try { window.__saidiWrapSetClub(); } catch (e) {}
+      if (ticks > 120) { try { clearInterval(iv); } catch (e) {} }
+    }, 1000);
+  })();
+
+  try { window.__saidiDeshnaSweepStorage(); } catch (e) {}
+})();
+</script>
 <script id="saidi-season-standings-v1">
 /* season-engine.js — محرك جدول الموسم
  * فيكستشرز كاملة + نتيجة واحدة لكل فيكستشر + ترتيب محسوب من النتائج + تعويض الفرق الناقصة.
@@ -5901,7 +6224,7 @@ window.__saidiVacantCapture=function(){try{
     vacantSinceMs:Date.now()});
 }catch(e){return null}};
 window.__saidiAiSquad=function(name,strength){try{var store=saidiAiSquadsRead();if(store&&Array.isArray(store[name])&&store[name].length>=11)return store[name].map(function(p){return Object.assign({},p)})}catch(e){}try{return genSeededSquad(name,Number(strength)||70)}catch(e){return null}};
-try{window.__saidiFinTx=We}catch(e){}try{window.__saidiState=Yn,window.__saidiSetCareer=bn,window.__saidiSetClub=wt,window.__saidiMail=Ve,window.__saidiNews=sr,window.__saidiGetRepLevel=getRepLevel,window.__saidiGetClubPool=getClubPool,window.__saidiGenSquad=genSeededSquad,window.__saidiTierStrength=TIER_STRENGTH,window.__saidiUpkeep=saidiUpkeep}catch(e){}try{window.__saidiBoardTick&&window.__saidiBoardTick()}catch(e){}},1500),[1500,4e3].forEach(e=>setTimeout(a,e));const A=()=>{try{lr(e=>Array.isArray(e)?e.filter(Il):e)}catch(e){}try{const e=localStorage.getItem("saidi_comic_news_v17");if(e){const t=JSON.parse(e);if(Array.isArray(t)){const e=t.filter(Il);e.length!==t.length&&localStorage.setItem("saidi_comic_news_v17",JSON.stringify(e))}}}catch(e){}};A(),[800,2500].forEach(e=>setTimeout(A,e))}catch(e){}},[]);React.useEffect(()=>{try{if(!document.getElementById("saidi-login-skin")){const st=document.createElement("style");st.id="saidi-login-skin",st.textContent="#lg-card{background:linear-gradient(180deg,#123a26,#0a2418)!important;border-color:rgba(232,198,106,.55)!important}"+"#lg-card input{background:#0a2418!important;border-color:#2f6b45!important;color:#f7f3e7!important}"+"#lg-card input::placeholder{color:#7f9b83!important}"+"#lg-card .text-slate-300,#lg-card .text-slate-400,#lg-card .text-slate-500{color:#b9cdbb!important}"+"#saidi-reg-submit{background:linear-gradient(180deg,#f0d27a,#e8c66a)!important;color:#0a2418!important;border:1px solid #b8942f!important;box-shadow:0 8px 22px rgba(0,0,0,.35)!important}"+"#saidi-club-host .rounded-2xl{background:#0f2f20!important;border-color:rgba(232,198,106,.42)!important}"+"#saidi-club-host #sa-club-list{background:#0a2418!important;border-color:#2f6b45!important}"+"#saidi-club-host #sa-club-list button{background:#0f2f20!important;border-color:#2f6b45!important;color:#e7efe6!important}"+"#saidi-club-host #sa-club-list button[class*='bg-amber']{background:rgba(232,198,106,.18)!important;border-color:#e8c66a!important;color:#f7e9b8!important}",document.head.appendChild(st)}}catch(e){}let e=!0;try{saidiGoogleProviderOk(t=>{e&&saidiSetGoogleOk(t)})}catch(t){}return()=>{e=!1}},[]);const saidiScrollTo=e=>{try{const t=document.getElementById(e);if(!t)return;t.scrollIntoView({behavior:"smooth",block:"center"});const a=t.querySelector("input");a&&setTimeout(()=>{try{a.focus({preventScroll:!0})}catch(e){}},320)}catch(e){}},saidiGoogleAuth=async()=>{
+try{window.__saidiFinTx=We}catch(e){}try{window.__saidiState=Yn,window.__saidiSetCareer=bn,window.__saidiSetClub=wt,(window.__saidiWrapSetClub&&window.__saidiWrapSetClub()),window.__saidiMail=Ve,window.__saidiNews=sr,window.__saidiGetRepLevel=getRepLevel,window.__saidiGetClubPool=getClubPool,window.__saidiGenSquad=genSeededSquad,window.__saidiTierStrength=TIER_STRENGTH,window.__saidiUpkeep=saidiUpkeep}catch(e){}try{window.__saidiBoardTick&&window.__saidiBoardTick()}catch(e){}},1500),[1500,4e3].forEach(e=>setTimeout(a,e));const A=()=>{try{lr(e=>Array.isArray(e)?e.filter(Il):e)}catch(e){}try{const e=localStorage.getItem("saidi_comic_news_v17");if(e){const t=JSON.parse(e);if(Array.isArray(t)){const e=t.filter(Il);e.length!==t.length&&localStorage.setItem("saidi_comic_news_v17",JSON.stringify(e))}}}catch(e){}};A(),[800,2500].forEach(e=>setTimeout(A,e))}catch(e){}},[]);React.useEffect(()=>{try{if(!document.getElementById("saidi-login-skin")){const st=document.createElement("style");st.id="saidi-login-skin",st.textContent="#lg-card{background:linear-gradient(180deg,#123a26,#0a2418)!important;border-color:rgba(232,198,106,.55)!important}"+"#lg-card input{background:#0a2418!important;border-color:#2f6b45!important;color:#f7f3e7!important}"+"#lg-card input::placeholder{color:#7f9b83!important}"+"#lg-card .text-slate-300,#lg-card .text-slate-400,#lg-card .text-slate-500{color:#b9cdbb!important}"+"#saidi-reg-submit{background:linear-gradient(180deg,#f0d27a,#e8c66a)!important;color:#0a2418!important;border:1px solid #b8942f!important;box-shadow:0 8px 22px rgba(0,0,0,.35)!important}"+"#saidi-club-host .rounded-2xl{background:#0f2f20!important;border-color:rgba(232,198,106,.42)!important}"+"#saidi-club-host #sa-club-list{background:#0a2418!important;border-color:#2f6b45!important}"+"#saidi-club-host #sa-club-list button{background:#0f2f20!important;border-color:#2f6b45!important;color:#e7efe6!important}"+"#saidi-club-host #sa-club-list button[class*='bg-amber']{background:rgba(232,198,106,.18)!important;border-color:#e8c66a!important;color:#f7e9b8!important}",document.head.appendChild(st)}}catch(e){}let e=!0;try{saidiGoogleProviderOk(t=>{e&&saidiSetGoogleOk(t)})}catch(t){}return()=>{e=!1}},[]);const saidiScrollTo=e=>{try{const t=document.getElementById(e);if(!t)return;t.scrollIntoView({behavior:"smooth",block:"center"});const a=t.querySelector("input");a&&setTimeout(()=>{try{a.focus({preventScroll:!0})}catch(e){}},320)}catch(e){}},saidiGoogleAuth=async()=>{
   if(window.__saidiWebView)throw{code:"auth/in-app"};
   if(!window.fbAuth||!window.firebase)throw{code:"auth/not-ready"};
   let res=null;
@@ -5977,7 +6300,7 @@ const __taken=[];try{const __st=JSON.parse(localStorage.getItem("saidi_ai_club_s
 const __fill=window.__saidiSeasonFill({...n,squad:__croll.squad},__croll.leaving,__youth,__taken);
 __croll.promoted=__fill.promoted;__croll.signed=__fill.signed;
 try{if(__fill.promoted.length)localStorage.setItem("saidi_youth_squad_v13",JSON.stringify(__fill.youthLeft||[]))}catch(__ye){}
-wt(e=>({...e,budget:e.budget+f+M+__bb,boardConfidence:h,squad:__fill.club.squad}));try{window.__saidiContractFollowUp(__croll,n,{mail:(typeof Ve!=="undefined"?Ve:null),news:(typeof sr!=="undefined"?sr:null),setMarket:(typeof IA!=="undefined"?IA:null),toast:window.__saidiSay,db:(typeof db!=="undefined"?db:null)})}catch(__ce){}try{window.__saidiAiLeagueRollover&&window.__saidiAiLeagueRollover(C)}catch(__ae){}try{Ct(e=>e&&e.age?{...e,age:Math.min(85,Number(e.age)+1)}:e)}catch(e){}const v=C+1,k={...n,boardConfidence:h},U=zn(k,A.coachProfile.name||"كوتش",B,nextSeasonStartMs());Xn(U);const G=makeRng("obj|"+n.name+"|"+v);let L=null;B!==l&&B<l&&!hasLicenseForTier(R.licenses,B)&&(L={need:LICENSE_FOR_TIER[B],untilRound:8},Q.licenseNote=`الفريق صعد لمستوى بيحتاج ${LICENSES[L.need].name}. معاك مهلة لحد الجولة 8 تخلص الدورة (خصم 50% على الرسوم) من تبويب مسيرة المدرب.`);const F=sl(R,B,"end|"+Date.now(),[n.name]);Q.offersCount=F.length,R={...R,seasonNo:v,cup:U.cup,offers:F,licenseGrace:L,nationalOffer:S||R.nationalOffer,...window.SAIDI_BOARD?window.SAIDI_BOARD.seasonRollover(R,{promoted:u,relegated:E,tier:l,newTier:B,met:g,total:d.length}):{},seasonStats:{round:0,cupRound:0,wins:0,draws:0,losses:0,derbyWins:0},contract:{...r,tier:B,seasonNo:v,objectives:makeObjectives(B,G),matchesInContract:r.matchesInContract}},bn(R),A.career=R,Sn({...Q})})(g,k,C);else if(C<=12&&U>=5&&!(window.SAIDI_BOARD&&window.SAIDI_BOARD.inGrace(k)))Zn("فقدان ثقة مجلس الإدارة بعد سلسلة نتائج سيئة",k,{rank:f.rank});else{try{if(k&&k.sackWarn&&!(C<=12&&U>=5)){k=Object.assign({},k,{sackWarn:null});bn(k);a.career=k;try{Ve("مجلس الإدارة","الإنذار اتشال","النتايج اتحسنت والإنذار اللي كان عليك اتشال. كمّل كده.")}catch(_m4){}}}catch(_sw){}if(10===d&&!(k.offers||[]).length){const e=sl(k,r.tier,"mid|"+Date.now(),[A.name]);e.length&&(k={...k,offers:e},a.career=k,Ve("عروض الأندية الكبرى ",` وصلك ${e.length} ${1===e.length?"عرض":2===e.length?"عرضين":e.length>=3&&e.length<=10?"عروض":"عرض"} من أندية أكبر`,`أداءك لفت الأنظار! ${e.map(e=>e.club).join("، ")}. افتح تبويب مسيرة المدرب.`))}k.licenseGrace&&d>=k.licenseGrace.untilRound&&!hasLicenseForTier(k.licenses,r.tier)?Zn(`ما خلصتش ${LICENSES[k.licenseGrace.need].name} في المهلة المحددة`,k,{rank:f.rank}):bn(k)}})(t,a):"tournament"===e?((e,t)=>{const a=Yn.current,cur=a.career&&a.career.tour;if(!cur||cur.finished)return;const res=saidiTourAdvance({tour:cur,myMatchId:e.id,result:t,clubName:a.club&&a.club.name});if(!res)return;const T=res.tour,edKey=String(T.season||1)+"-"+String(T.editionNo||1),paidList=Array.isArray(a.career.tourPaid)?a.career.tourPaid:[],alreadyPaid=paidList.indexOf(edKey)>=0,prize=alreadyPaid?0:Number(T.prizes&&T.prizes[res.prizeKey]||0),honors=res.prizeKey==="champion"?(a.career.honors||[]).concat([{title:"بطل "+T.name,season:a.career.seasonNo,icon:"🏆",major:false}]):a.career.honors||[],career=Object.assign({},a.career,{tour:T,honors:honors,tourPaid:prize>0?paidList.concat([edKey]):paidList}),side=Number(t.userSide)>=0?Number(t.userSide):0,club=Object.assign({},a.club,{budget:(Number(a.club.budget)||0)+prize,squad:al(a.club.squad,(t.players||[])[side],res.win,!res.win)});bn(career);a.career=career;wt(club);a.club=club;prize>0&&We("income","بطولات","جايزة "+T.name+" — "+(res.prizeKey==="champion"?"البطل":res.prizeKey==="runner"?"الوصيف":"نصف النهائي"),prize);aa(x=>Object.assign({},x,{matchesPlayed:x.matchesPlayed+1,wins:x.wins+(res.win?1:0),losses:x.losses+(res.win?0:1),tournamentsWon:x.tournamentsWon+(res.prizeKey==="champion"?1:0)}));res.prizeKey==="champion"&&Ct(x=>Object.assign({},x,{xp:x.xp+400,trophyHistory:[{title:"بطل "+T.name+" ("+a.club.name+")",xpEarned:400,date:formatShortGregorian((new Date).toISOString())}].concat(x.trophyHistory||[])}));Ve("البطولات"," "+SAIDI_TOUR_ROUNDS[res.stage]+" — "+T.name,res.win?res.prizeKey==="champion"?"مبروك! "+a.club.name+" بطل "+T.name+". الجايزة "+prize.toLocaleString()+" ج دخلت خزينة النادي.":"عدّيت "+SAIDI_TOUR_ROUNDS[res.stage]+" وكملت في البطولة. ماتش "+SAIDI_TOUR_ROUNDS[res.stage+1]+" جاهز في تاب البطولات.":"خرجت من "+T.name+" في "+SAIDI_TOUR_ROUNDS[res.stage]+"."+(prize>0?" جايزة المركز "+prize.toLocaleString()+" ج دخلت الخزينة.":" مفيش جوايز من ربع النهائي."))})(t,a):"cup"===e?((e,t)=>{const a=Yn.current,A=a.career.cup,r=a.club,n=a.cupMatches.find(t=>t.id===e.id);if(!n||"- vs -"!==n.score||!A||A.finished)return;const l=e.home===r.name,s=t.winner===(l?0:1),[o,c]=t.goals,i=makeRng(`cupr|${A.round}|${A.season}|${r.name}`),d=e=>{const t=[];for(let a=0;a<e.length;a+=2){const n=e[a],l=e[a+1];if(n===r.name||l===r.name){t.push(null);continue}const s=simBotMatch(A.strengths[n]||70,A.strengths[l]||70,i,!0);t.push(0===s.winner?n:l)}return t};let g=d(A.alive).map((e,t)=>e||(s?r.name:A.alive[2*t]===r.name?A.alive[2*t+1]:A.alive[2*t])),m={...A,alive:g,round:A.round+1,userOut:!s,userReached:s?A.round+1:A.round};if(s)1===g.length&&(m.champion=r.name,m.finished=!0);else{let e=g;for(;e.length>1;)e=d(e).map((t,a)=>t||e[2*a]);m.champion=e[0],m.finished=!0}const u=`${o} - ${c}${t.pens?` (ترجيح ${t.pens[0]}-${t.pens[1]})`:""}`,E=a.cupMatches.map(t=>t.id===e.id?{...t,status:"انتهت ",score:u}:t);let p=null;s&&!m.finished&&(p=cupMatchFor(m,r.name,m.round,a.leagueMeta.startMs||Date.now()));const f=p?E.concat([p]):E;ua(f),pa(!!m.finished),a.cupMatches=f;const b=a.career&&a.career.tier||r&&r.tier||4,w=m.champion===r.name?"champion":m.finished?cupStageFor(!1,A.round):null,h=w?cupTierPrize(b,w):0,B=Nr(a.infrastructure,!0),x=(l?B.totalMatchdayIncome:Math.round(.25*B.totalMatchdayIncome))+h;let C=clampN((null==r.boardConfidence?65:r.boardConfidence)+(s?2:-2),0,100);const y=s?5+3*A.round+(m.champion===r.name?120:0):-1;let R=a.career.honors||[];m.champion===r.name&&(R=R.concat([{title:`بطل ${Wn()}`,season:a.career.seasonNo,icon:"",major:!0}]));let I=ll({...a.career,cup:m,honors:R,seasonStats:{...a.career.seasonStats,cupRound:s?A.round+1:a.career.seasonStats.cupRound}},y);bn(I),a.career=I,wt(e=>({...e,budget:e.budget+x,boardConfidence:C,squad:al(e.squad,t.players[l?0:1],s,!s)})),a.club={...a.club,boardConfidence:C},We("income","مباريات",`إيراد مباراة الكأس (${e.round})`,B.totalMatchdayIncome),h>0&&We("income","بطولات",`جائزة بطل ${Wn()}`,h),nn(),rl(t,e.home,e.away,"CUP_TOUR",Wn(),[]),nl("CUP_TOUR",(n&&null!=n.roundIdx?n.roundIdx:0)+1,t,e.home,e.away,[]),aa(e=>({...e,matchesPlayed:e.matchesPlayed+1,wins:e.wins+(s?1:0),losses:e.losses+(s?0:1),tournamentsWon:e.tournamentsWon+(m.champion===r.name?1:0)})),m.champion===r.name&&Ct(e=>({...e,xp:e.xp+800,trophyHistory:[{title:`بطل ${Wn()} (${r.name})`,xpEarned:800,date:formatShortGregorian((new Date).toISOString())},...e.trophyHistory||[]]})),Ve("نتائج البطولات",` ${e.round}: ${e.home} ${u} ${e.away}`,s?m.champion===r.name?` أنتم أبطال الكأس! دخل الخزينة +${x.toLocaleString()} ج.`:`تأهلتم للدور التالي. +${x.toLocaleString()} ج.`:`خرجتم من الكأس. الإيراد +${x.toLocaleString()} ج.`)})(t,a):"national"===e&&((e,t)=>{const a=Yn.current,A=a.career.national;if(!A)return;if(!A.matches.find(t=>t.id===e.id&&"- vs -"===t.score))return;const r=0===t.winner,n=`${t.goals[0]} - ${t.goals[1]}${t.pens?` (ترجيح ${t.pens[0]}-${t.pens[1]})`:""}`;if(A.friendly){const l=null===t.winner,s=A.matches.map(t=>t.id===e.id?{...t,score:n,status:"انتهت "}:t),o=ll({...a.career,national:{...A,matches:s,finished:!0,nextAt:Date.now()+2592e5}},r?15:l?5:-2);return bn(o),a.career=o,void Ve("اتحاد الكرة ",` ودية دولية: ${n}`,r?"فوز ودّي كويس، الاتحاد متابع شغلك.":l?"تعادل في ودية محترمة، الاتحاد بيقيّم الأداء.":"خسارة ودية، الاتحاد عايز يشوف رد فعل في الودية الجاية.")}const l=A.tournament;let s=A.matches.map(t=>t.id===e.id?{...t,score:n,status:"انتهت "}:t),o={...l},c=a.career.honors||[],i=r?25:-2;r?l.round>=2?(o={...l,finished:!0,champion:!0},c=c.concat([{title:`بطل ${l.name} مع منتخب مصر`,season:a.career.seasonNo,icon:"",major:!0}]),i+=150):(o={...l,round:l.round+1},s=s.concat([cl(o.round,A.opps[o.round]||ol[o.round],80+3*o.round,Date.now())])):o={...l,finished:!0};let d=ll({...a.career,honors:c,national:{...A,tournament:o,matches:s}},i);o.finished&&(d={...d,national:{...d.national,nextAt:Date.now()+2592e5}}),bn(d),a.career=d,Ve("اتحاد الكرة ",` ${e.round}: ${n}`,r?o.champion?" مبروك! منتخب مصر بطل بطولة الأمم بقيادتك!":"تأهل المنتخب للدور التالي.":"خرج المنتخب من البطولة.")})(t,a)},gl=(e,t)=>{const a=il(e,t);if(!a||"- vs -"!==a.score)return;if(a.scheduledAt&&Date.now()<new Date(a.scheduledAt).getTime())return void __saidiSay("⛔ ممنوع نتيجة فورية قبل ميعاد الماتش.\n"+formatGregorianDateTime(a.scheduledAt));const A=tl(e,a),r=simulateQuick(A.home,A.away,{needWinner:A.needWinner,userSide:A.userSide,neutral:"national"===e});try{localStorage.setItem("saidi_last_settle_v1",JSON.stringify({kind:e,id:t,home:A.home&&A.home.name||a.home||"",away:A.away&&A.away.name||a.away||"",round:a.round||a.roundNo||"",goals:r.goals,events:(r.events||[]).slice(0,10),at:Date.now()}))}catch(_lsr){}dl(e,a,r)},ml=(e,t)=>{if("national"!==e&&"ntt"!==e&&nttCampActive(Yn.current.career))return void __saidiSay("معسكر المنتخب شغال يا كوتش — ماتشات النادي موقوفة لحد ما البطولة تخلص.");const a=il(e,t);if(!a)return;if("- vs -"!==a.score){try{window.__saidiShowReplay&&window.__saidiShowReplay({home:a.home,away:a.away,scoreText:a.score,round:a.round||a.roundNo})}catch(_mlr){}return;}if(Date.now()<new Date(a.scheduledAt).getTime())return void __saidiSay(` ممنوع لعب المباراة قبل موعدها الميلادي المحدد!\n ${formatGregorianDateTime(a.scheduledAt)}`);if("national"!==e&&!1===ul())return;if("national"!==e){const __sq=(Yn.current&&Yn.current.club&&Yn.current.club.squad)||[];if(__sq.length<14)return void __saidiSay("محتاج ١٤ لاعب\nقايمتك "+__sq.length+" لاعب بس. ضم من السوق الأول عشان تقدر تنزل ماتش.")}const A=tl(e,a);rn(),In({kind:e,matchId:t,...A,key:e+t+Date.now()})},saidiJoinTournament=async()=>{const a=Yn.current,cl=a.club,c=a.career;if(!cl||!c)return;if("employed"!==c.phase||cl.isFree)return void __saidiSay("لازم تكون مدرب في نادي عشان تدخل البطولة.");const tier=Number(c.contract&&c.contract.tier||a.leagueMeta&&a.leagueMeta.tier||4),meta=saidiTourMeta(tier),cur=c.tour,active=cur&&!cur.finished&&Number(cur.season)===Number(c.seasonNo||1)&&String(cur.clubName||"")===String(cl.name||"");if(active)return void __saidiSay("انت مشترك في "+meta.name+" ولسه مخلصتهاش — كملها الأول.");const budget=Number(cl.budget)||0;if(budget<meta.fee)return void __saidiSay("رسم الدخول "+meta.fee.toLocaleString()+" ج وخزينة النادي فيها "+budget.toLocaleString()+" ج. محتاج "+(meta.fee-budget).toLocaleString()+" ج كمان.");if(!(await window.__saidiAskAsync(window.__saidiPayMsg("تأكيد رسم البطولة",meta.name+" — نسخة "+meta.edition,meta.fee,budget),"تمام","إلغاء")))return;const editionNo=cur&&Number(cur.season)===Number(c.seasonNo||1)?Number(cur.editionNo||1)+1:1,tour=saidiTourDraw({clubName:cl.name,tier:tier,seasonNo:Number(c.seasonNo||1),editionNo:editionNo,userStrength:squadStrength(cl.squad)}),career=Object.assign({},c,{tour:tour}),club=Object.assign({},cl,{budget:budget-meta.fee}),opp=tour.myMatches[0].home===cl.name?tour.myMatches[0].away:tour.myMatches[0].home;bn(career);a.career=career;wt(club);a.club=club;We("expense","بطولات","رسم دخول "+meta.name+" (نسخة "+meta.edition+")",meta.fee);Ve("البطولات"," سجلت في "+meta.name,"ناديك "+cl.name+" اتسجل رسمي في "+meta.name+" — نسخة "+meta.edition+" بـ"+saidiArNum(tour.teams)+" فرق. رسم الدخول "+meta.fee.toLocaleString()+" ج اتخصم من الخزينة. ماتش ربع النهائي جاهز دلوقتي ضد "+opp+".")},ul=()=>"employed"===Yn.current.career.phase&&!Yn.current.club.isFree,[nttShootout,nttSetShootout]=useState(null),[El,pl]=useState(null),[fl,bl]=useState(!0),wl=e=>{const t=Yn.current,a=el(t.club.squad,t.matchFormation,t.lineupIds),A={name:e.teamName,formation:FORMATIONS_DB[e.formation]?e.formation:"4-3-3",squad:e.squad&&e.squad.length>=11?e.squad:genSeededSquad(e.teamName,e.rating||75),lineupIds:[],style:"balanced"};rn(),In({kind:"friendly",matchId:0,home:a,away:A,userSide:0,needWinner:!1,title:`مباراة ودية ضد ${e.teamName}`,opponentName:e.teamName,key:"fr"+Date.now()}),function(){try{if(window.__qrPending){window.__qrPending=0;return}var n=0,t=setInterval(function(){n++;var b=[].slice.call(document.querySelectorAll("button")).filter(function(x){return!x.disabled&&"ابدأ المباراة"===(x.innerText||"").trim()});if(b.length){clearInterval(t);b[0].click();return}if(n>120)clearInterval(t)},80)}catch(e){}}()};React.useEffect(()=>{try{if(!qe||!bt||!bt.name||!Array.isArray(bt.squad)||bt.squad.length<11)return;if(!fn||"employed"!==fn.phase)return;if("1"!==localStorage.getItem("saidi_first_match_pending_v1"))return;localStorage.removeItem("saidi_first_match_pending_v1"),localStorage.setItem("saidi_tutorial_after_first_match_v1","1");bn(e=>e?{...e,onb:3}:e);try{Yn.current&&(Yn.current.club=bt,Yn.current.career=fn)}catch(e){}wl(typeof Ol!=="undefined"&&Ol||Kl)}catch(e){try{console.error("saidi: first match open failed",e)}catch(e){}}},[qe&&qe.id,bt&&bt.name,fn&&fn.phase]);React.useEffect(()=>{try{if(Rn)return void localStorage.setItem("saidi_first_match_at_v1",String(Date.now()));const t0=Number(localStorage.getItem("saidi_first_match_at_v1")||0);if(!t0||Date.now()-t0<15e3)return;if("1"!==localStorage.getItem("saidi_tutorial_after_first_match_v1"))return;localStorage.removeItem("saidi_tutorial_after_first_match_v1"),localStorage.removeItem("saidi_first_match_at_v1"),saidiSetTourHold(!1),bn(e=>e?{...e,onb:0}:e)}catch(e){}},[Rn]);useEffect(()=>{const e=setInterval(()=>{const e=Date.now();la(e);const t=Yn.current;if(!t.currentUser||Tn.current)return;if(t.career.course&&e>=t.career.course.endsAt){const a=t.career.course.key,A={...t.career,course:null,licenses:{...t.career.licenses,[a]:{at:e}},licenseGrace:t.career.licenseGrace&&t.career.licenseGrace.need===a?null:t.career.licenseGrace};return bn(A),t.career=A,On.current.pushClubMail("معهد التدريب ",` حصلت على ${LICENSES[a].name}`,"مبروك! الرخصة اتعتمدت وتقدر تتولى أندية المستوى ده."),void __saidiSay(` مبروك يا كوتش! حصلت على ${LICENSES[a].name}`)}if("employed"!==t.career.phase||t.club.isFree||t.liveOpen)return;/* SAIDI-AUTOSETTLE-509-2: حسم تلقائي بعد ٣ ساعات من الميعاد */try{var __due=saidiDueMatches(Yn.current,e-108e5);if(__due.length){Tn.current=!0;try{On.current.autoPlayMatch(__due[0].kind,__due[0].id)}catch(_asd){}setTimeout(function(){Tn.current=!1},400)}}catch(_asd2){}},1e3);return()=>clearInterval(e)},[]),On.current={autoPlayMatch:gl,pushClubMail:Ve},window.__saidiSettleDue=gl;const hl="مركز شباب دشنا",Bl="مركز شباب مدينة دشنا",xl=e=>"string"==typeof e?e.split(hl).join(Bl):e,Cl=e=>{if("string"==typeof e)return xl(e);if(Array.isArray(e))return e.map(Cl);if(e&&"object"==typeof e){const t={};return Object.keys(e).forEach(a=>{t[a]=Cl(e[a])}),t}return e},yl=["كرة السلة","السلة","كرة اليد","الكرة الطائرة","التنس","ملاكمة","سباحة","أولمبياد","فورمولا","NBA","الدوري الإنجليزي","الدوري الإسباني","الدوري الإيطالي","الدوري الألماني","دوري أبطال أوروبا","ريال مدريد","برشلونة","مانشستر","ليفربول","يوفنتوس","بايرن","باريس سان جيرمان","كأس العالم","منتخب البرازيل","منتخب الأرجنتين","ترامب","أسعار الذهب","البورصة","البيتكوين"],Rl=["الدوري","الصعيد","النادي","مركز شباب","المدرب","الكوتش","لاعب","انتقال","الكأس","فريق","الجمهور","الديوان","الماتش","التدريب","الهداف"],Il=e=>{const t=(e=>e?["category","badge","headline","jokeQuote","body","detail","title","summary"].map(t=>"string"==typeof e[t]?e[t]:"").join(" "):"")(e);if(!t.trim())return!1;for(let e=0;e<yl.length;e++)if(t.indexOf(yl[e])>-1)return!1;for(let e=0;e<Rl.length;e++)if(t.indexOf(Rl[e])>-1)return!0;return!1},Dl=e=>{(e=>{try{const t=e=>e.indexOf("20 فريق")>=0&&(e.indexOf("دوري")>=0||e.indexOf("المجموعة")>=0||e.indexOf("الدرجة")>=0)?e.split("20 فريق").join("16 فريق"):e,a=(e,A)=>{if(e&&"object"==typeof e&&!(A>6))if(Array.isArray(e))for(let r=0;r<e.length;r++){const n=e[r];if("string"==typeof n){const a=t(n);a!==n&&(e[r]=a)}else a(n,A+1)}else for(const r of Object.keys(e)){const n=e[r];if("maxTeams"!==r||20!==n)if("string"==typeof n){const a=t(n);a!==n&&(e[r]=a)}else a(n,A+1);else e[r]=16}};a(e,0)}catch(e){}})(e);try{e&&(e=Cl(e))}catch(e){}if(e){try{const t=migrateSavedMoney(e.club,e.career);if(t.migrated&&(e={...e,club:t.club,career:t.career}),e.career){const t=saidiFixCareerWage(e.career);t!==e.career&&(e={...e,career:t}),window.SAIDI_BOARD&&(e={...e,career:window.SAIDI_BOARD.migrateCareer(e.career)})}}catch(e){}try{if(e&&e.club&&window.__saidiPurgeDeshnaSeed){const __q=window.__saidiPurgeDeshnaSeed(e.club);__q.removed.length&&(e={...e,club:__q.club},__q.removed.forEach(function(__p){try{console.info("[saidi] purge-seed (cloud load): removed "+__p.name+" from "+e.club.name+" - seed player unchanged (pos/rating/age match, no purchase or loan markers)")}catch(__x){}}),window.__saidiPurgeReport={club:e.club.name,removed:__q.removed.map(function(x){return x.name}),via:"cloud"})}}catch(__e){}if(e.club&&wt(e.club),e.coachProfile&&Ct(t=>({...t,...e.coachProfile,photoUrl:t.photoUrl||e.coachProfile.photoUrl||""})),e.career&&2===e.career.v){const t=e.career;if(!t.cup||!Array.isArray(t.cup.alive)||0===t.cup.alive.length||t.cup.alive.length>16||Number(t.cup.round)>3){const a=buildCup(e.club?e.club.name:"",e.club&&e.club.governorate,e.leagueMeta&&e.leagueMeta.tier||4,t.seasonNo||1);t.cup=a,e.career=t;const A=cupMatchFor(a,e.club?e.club.name:"",0,e.leagueMeta&&e.leagueMeta.startMs||Date.now());e.cupMatches=A?[A]:[]}bn(t),Yn.current.career=t}if(e.leagueMeta&&ar(e.leagueMeta),Array.isArray(e.standings)&&cr(e.standings.map(t=>t.isHuman&&e.club?{...t,squad:e.club.squad}:t)),Array.isArray(e.leagueSchedule)){const t=((e,t,a)=>{const A={sched:Array.isArray(e)?e.slice():[],cup:Array.isArray(t)?t.slice():[]};try{const e=a&&a.startMs||Date.now(),t=futureSlots("league",e),r=futureSlots("cup",e),n=A.sched.map((e,t)=>({m:e,idx:t})).filter(e=>e.m&&"- vs -"===e.m.score&&"MAIN_LEAGUE"===String(e.m.tournamentId||"MAIN_LEAGUE"));n.sort((e,t)=>(e.m.roundNo||0)-(t.m.roundNo||0)),n.forEach((e,a)=>{const r=t[Math.min(a,t.length-1)];r&&(A.sched[e.idx]=Object.assign({},e.m,{scheduledAt:isoLocalDate(r.at)}))});const l=A.cup.map((e,t)=>({m:e,idx:t})).filter(e=>e.m&&"- vs -"===e.m.score);l.sort((e,t)=>(e.m.roundIdx||0)-(t.m.roundIdx||0)),l.forEach((e,t)=>{const a=r[Math.min(t,r.length-1)];a&&(A.cup[e.idx]=Object.assign({},e.m,{scheduledAt:isoLocalDate(a.at)}))})}catch(e){}return A})(((e,t,a)=>{try{if(!Array.isArray(e)||!e.length||!t||!Array.isArray(t.fixtureOrder)||t.fixtureOrder.length<4)return e;const A=e.filter(e=>"MAIN_LEAGUE"===String(e.tournamentId||"MAIN_LEAGUE"));if(!A.length)return e;const r=doubleRoundRobin(t.fixtureOrder),n=Math.min(30,r.length),l=new Set(A.map(e=>e.roundNo));if(A.length>=n)return e;const s=A.reduce((e,t)=>Math.max(e,t.scheduledAt&&new Date(t.scheduledAt).getTime()||0),0)||Date.now(),o=[];for(let e=0;e<n;e++){if(l.has(e+1))continue;const t=(r[e]||[]).find(e=>e[0]===a||e[1]===a);if(!t)continue;const A=new Date(s+432e5*(o.length+1)),c=e=>String(e).padStart(2,"0");o.push({id:19e4+e+1,tournamentId:"MAIN_LEAGUE",roundNo:e+1,round:`الجولة ${e+1} من ${n}`,home:t[0],away:t[1],scheduledAt:`${A.getFullYear()}-${c(A.getMonth()+1)}-${c(A.getDate())}T${c(A.getHours())}:${c(A.getMinutes())}`,status:"مجدولة بالتاريخ الميلادي ⏳",score:"- vs -"})}return o.length&&console.log("league format migrated: +"+o.length+" matchdays"),e.concat(o)}catch(t){return e}})(e.leagueSchedule,e.leagueMeta,e.club&&e.club.name),e.cupMatches,e.leagueMeta,e.club&&e.club.name);e.cupMatches=t.cup;const a=((window.__SAIDI_SETTLE&&window.__SAIDI_SETTLE.mergeSchedules(Yn.current&&Yn.current.leagueSchedule,t.sched,e.leagueMeta))||t.sched);ia(a),Yn.current.leagueSchedule=a}else ia([]);Array.isArray(e.cupMatches)?ua(e.cupMatches):ua([]),e.career&&e.career.cup&&pa(!!e.career.cup.finished),e.coachStats&&aa(e.coachStats),e.infrastructure&&QA({...DEFAULT_INFRASTRUCTURE,...e.infrastructure}),e.boardStaff&&vA(e.boardStaff),Array.isArray(e.sponsorsAccepted)&&_A(INITIAL_SPONSORS.map(t=>({...t,accepted:e.sponsorsAccepted.includes(t.id)}))),Array.isArray(e.lineupIds)&&e.lineupIds.length&&Ta(e.lineupIds),e.matchFormation&&Sa(e.matchFormation),Array.isArray(e.ledger)&&e.ledger.length&&Je(e.ledger),e.email&&localStorage.setItem("saidi_state_owner_v1",e.email),Fn.current=Date.now()+4e3}},Sl=async e=>{const t=(e.email||"").toLowerCase(),a=localStorage.getItem("saidi_state_owner_v1");let A=null;if(firebaseReady&&db)try{const t=await saidiAuthRead("career_saves",Pn(e),!0);t&&t.exists&&(A=t.data())}catch(e){}if(A&&A.club&&A.career)return Dl(A),Gn.current=A.savedAtMs||0,localStorage.setItem("saidi_career_seen_ms_v1",String(Gn.current)),{club:A.club};if(!a||a===t){localStorage.setItem("saidi_state_owner_v1",t);let e=null;try{e=JSON.parse(localStorage.getItem("saidi_club_data_v13")||"null")}catch(e){}return{club:e}}let r=null;if(firebaseReady&&db)try{const t=await saidiAuthRead("coaches",Pn(e),!0);t&&t.exists&&(r=t.data())}catch(e){}if(localStorage.setItem("saidi_state_owner_v1",t),r&&r.youthCenter&&Array.isArray(r.squad)&&r.squad.length>=11){const t={name:r.youthCenter,governorate:r.governorate||"قنا",shortName:r.youthCenter.slice(0,3),badgeBg:LOGO_OPTIONS[0].bg,badgeIcon:"",budget:r.budget||NEW_PLAYER_STARTING_BUDGET,boardConfidence:70,squad:r.squad},a=r.leagueTier||4,A=buildLegacyCareer(t,a,r.xp||0,0),n=zn(t,r.name||e.name,a,1,nextSeasonStartMs());return Xn(n),A.cup=n.cup,bn(A),Yn.current.career=A,Ct(t=>{const __newer=(a,b)=>{a=a||null;b=b||null;if(!a)return b;if(!b)return a;return Number(a.day)>=Number(b.day)?a:b};return{...t,name:r.name||e.name,xp:r.xp||0,coins:r.coins||0,dailyClaim:__newer(r.dailyClaim,t.dailyClaim),questClaims:__newer(r.questClaims,t.questClaims),missionsDay:r.missionsDay||t.missionsDay||null,trophyHistory:[],friends:[]}}),{club:t}}const n=freshCareer("unemployed");return n.offers=makeOffers(4,4,"login|"+t,{nowMs:Date.now()}),bn(n),Yn.current.career=n,ia([]),ua([]),cr([]),Ct(t=>({...t,name:e.name,xp:0,coins:2500,trophyHistory:[],friends:[]})),{club:FREE_CLUB}};useEffect(()=>{if(!(firebaseReady&&db&&qe&&qe.email&&"none"!==fn.phase))return;const e=setTimeout(async()=>{const e=Yn.current;if(!e.currentUser)return;const t=(()=>{const e=Yn.current;return cleanForCloud({v:2,email:(e.currentUser.email||"").toLowerCase(),club:e.club,coachProfile:{...e.coachProfile,photoUrl:e.coachProfile&&e.coachProfile.photoUrl||""},career:e.career,leagueMeta:e.leagueMeta,standings:e.standings.map(e=>e.isHuman?{...e,squad:void 0}:e),leagueSchedule:e.leagueSchedule,cupMatches:e.cupMatches,coachStats:e.coachStats,infrastructure:e.infrastructure,boardStaff:e.boardStaff,sponsorsAccepted:(e.sponsors||[]).filter(e=>e.accepted).map(e=>e.id),lineupIds:e.lineupIds,matchFormation:e.matchFormation,ledger:(e.financialLedger||[]).slice(0,40)})})(),a=stableStringify(t);if(a===Ln.current)return;if(Date.now()<(window.__saidiCloudPauseUntil||0)){Ln.current="";return}if(Date.now()<Fn.current)return void(Ln.current=a);Ln.current=a;const __sd=async()=>{try{window.__saveStat=Object.assign(window.__saveStat||{},{cloudState:"pending"})}catch(e){}try{window.__LK&&window.__LK.setDoc(t)}catch(_lk){}const A=db.collection("career_saves").doc(Pn(e.currentUser));try{const e=await db.runTransaction(async e=>{const a=await e.get(A),r=a.exists?a.data():null;if(r&&r.deviceId&&r.deviceId!==pn.current&&(r.savedAtMs||0)>Gn.current)throw new Error("stale-device");const n=Date.now();return e.set(A,{...t,savedAtMs:n,deviceId:pn.current}),n});Gn.current=e,localStorage.setItem("saidi_career_seen_ms_v1",String(e));window.__saidiCloudPauseUntil=0;try{window.__saveStat=Object.assign(window.__saveStat||{},{cloud:e,cloudState:"ok"})}catch(e){}}catch(err){Ln.current="";var _m=String(err&&err.message||""),_c=String(err&&err.code||"");if(_m.indexOf("stale")>=0){try{window.__saveStat=Object.assign(window.__saveStat||{},{cloudState:"loaded-newer"})}catch(_){}try{A.get().then(function(d){try{if(!d.exists)return;var v=d.data()||{};if(!(v.club&&v.career))return;Gn.current=Number(v.savedAtMs||0);localStorage.setItem("saidi_career_seen_ms_v1",String(Gn.current));Dl(v);window.__saidiToast&&window.__saidiToast("فيه نسخة أحدث على السيرفر","جبنالها وحمّلناها بدل ما نكتب فوقها. كمّل من مكانها.")}catch(_){}}).catch(function(){})}catch(_){}return}if(/resource-exhausted|quota|429/i.test(_c+_m)){window.__saidiCloudPauseUntil=Date.now()+12e4;try{window.__saveStat=Object.assign(window.__saveStat||{},{cloudState:"paused"})}catch(_){}return}try{window.__saveStat=Object.assign(window.__saveStat||{},{cloudState:"error"})}catch(_){}}};if(window.__saidiBatch&&window.__saidiBatch(__sd,t))return;await __sd();},1800);return()=>clearTimeout(e)},[bt,xt,fn,tr,or,ca,ma,ta,NA,MA,ZA,Fa,Da,qe&&qe.email]),useEffect(()=>{if(!(firebaseReady&&db&&qe&&qe.email))return;const e=db.collection("career_saves").doc(Pn(qe)).onSnapshot(e=>{if(!e.exists)return;const t=e.data();t.deviceId!==pn.current&&(t.savedAtMs||0)>Gn.current&&t.club&&t.career&&(Gn.current=t.savedAtMs,localStorage.setItem("saidi_career_seen_ms_v1",String(t.savedAtMs)),Dl(t))},()=>{});return()=>e()},[qe&&qe.email]),useEffect(()=>{if(!(firebaseReady&&db&&qe&&qe.email))return;const un=db.collection("career_saves").doc(Pn(qe)).onSnapshot(snap=>{try{if(!snap.exists)return;const d=snap.data();if(!d||!d.career||!d.career.nationalTeamManager)return;if(d.deviceId===pn.current)return;if(Number(d.nttAtMs||0)<=Number(nttSeen.current||0))return;nttSeen.current=Number(d.nttAtMs||0);const cur=Yn.current.career||{};const next={...cur,nationalTeamManager:d.career.nationalTeamManager};bn(next);Yn.current.career=next}catch(e){}},()=>{});return()=>{try{un()}catch(e){}}},[qe&&qe.email]),useEffect(()=>{try{localStorage.setItem("saidi_career_v1",JSON.stringify(fn))}catch(e){}},[fn]);const Nl=useRef(!1);useEffect(()=>{if(Nl.current)return;if(!fn||2!==fn.v)return;if(!bt||!bt.name)return;const e=fn.cup&&Array.isArray(fn.cup.alive)?fn.cup.alive:null,t=!fn.cup||!e||0===e.length||e.length>16||Number(fn.cup.round)>3;if(Nl.current=!0,!t)return;const a=buildCup(bt.name,bt.governorate,tr&&tr.tier||4,fn.seasonNo||1);bn(e=>e&&2===e.v?{...e,cup:a}:e);const A=cupMatchFor(a,bt.name,0,tr&&tr.startMs||Date.now());A&&ua(e=>Array.isArray(e)&&e.some(e=>e&&null!=e.roundIdx)?e:[A])},[fn&&fn.v,bt&&bt.name,tr&&tr.startMs]),useEffect(()=>{try{localStorage.setItem("saidi_ads_v1",JSON.stringify(Nn)),localStorage.setItem("saidi_brand_leagues_v1",JSON.stringify(kn))}catch(e){}},[Nn,kn]),useEffect(()=>{if(!firebaseReady||!db)return;const e=db.collection("marketing_ads").onSnapshot(e=>{const t=[];e.forEach(e=>t.push(e.data())),Qn(t.sort((e,t)=>(t.createdAtMs||0)-(e.createdAtMs||0)))},()=>{}),t=db.collection("admin_config").doc("brand_leagues").onSnapshot(e=>{e.exists&&Un(e.data().items||{})},()=>{});return()=>{e(),t()}},[]);const[Ql,Ml]=useState({on:!1,msg:""});useEffect(()=>{if(!firebaseReady||!db)return;const e=db.collection("admin_config").doc("maintenance").onSnapshot(e=>{Ml(e.exists?{on:!!e.data().on,msg:e.data().msg||""}:{on:!1,msg:""})},()=>{});return()=>e()},[]);const vl=(e,t)=>{if(e.money&&(wt(t=>({...t,budget:Math.max(0,t.budget+e.money)})),We(e.money>0?"income":"expense","يوميات الكوتش",t,Math.abs(e.money))),wt(t=>({...t,boardConfidence:clampN((null==t.boardConfidence?65:t.boardConfidence)+(e.conf||0),0,100),squad:e.morale||e.fit?t.squad.map(t=>({...t,morale:clampN((isFinite(Number(t.morale))?Number(t.morale):90)+(e.morale||0),30,100),fitness:clampN((isFinite(Number(t.fitness))?Number(t.fitness):90)+(e.fit||0),40,100)})):t.squad})),e.conf&&(Yn.current.club={...Yn.current.club,boardConfidence:clampN((null==Yn.current.club.boardConfidence?65:Yn.current.club.boardConfidence)+e.conf,0,100)}),e.rep){const t=ll(Yn.current.career,e.rep);Yn.current.career=t,bn(t)}},kl=(e,t)=>{const a=dayKey(saidiNow());vl(t.fx,`قرار يومي: ${e.title}`);const A=Yn.current.career,r={...A,daily:{...A.daily||{},eventDay:a,eventChoice:t.t}};bn(r),Yn.current.career=r,Ve("يوميات الكوتش ",`${e.icon} ${e.title}: قرارك`,`اخترت: ${t.t}.`)},Ul=(e,t)=>{vl(t.fx,"المؤتمر الصحفي");const a=Yn.current.career,A={...a,daily:{...a.daily||{},press:{...e,done:!0}}};bn(A),Yn.current.career=A,sr("تصريحات الكوتش ","نشرة الصعيد",` الكابتن ${Yn.current.coachProfile.name} في المؤتمر الصحفي: "${t.t}"`,"القهاوي كلها بتتكلم في التصريح ده!",1)};useEffect(()=>{try{const e=bt&&bt.name||"";if(!e||!fn||"employed"!==fn.phase)return;const t=[...ca||[],...ma||[]].filter(t=>t&&(t.home===e||t.away===e)&&t.score&&"- vs -"!==t.score);t.sort((e,t)=>new Date(e.scheduledAt||0)-new Date(t.scheduledAt||0));let a=0;for(let A=t.length-1;A>=0;A--){const r=String(t[A].score).match(/(\d+)\s*-\s*(\d+)/);if(!r)break;const n=+r[1],l=+r[2];if(!((t[A].home===e?n:l)>(t[A].home===e?l:n)))break;a++}if(a<SAIDI_BOARD_CFG.rewardStreak)return;const A=(("function"==typeof saidiClubAcctWho?saidiClubAcctWho(null):"")||"guest")+":"+(fn.seasonNo||0)+":"+t.length;let r={};try{r=JSON.parse(localStorage.getItem("saidi_board_reward_v1")||"{}")||{}}catch(e){r={}}if(r&&r[A])return;r[A]=Date.now();try{localStorage.setItem("saidi_board_reward_v1",JSON.stringify(r))}catch(e){}wt(e=>({...e,budget:(Number(e.budget)||0)+SAIDI_BOARD_CFG.reward}));try{We&&We("income","مجلس الإدارة","مكافأة ٣ انتصارات ورا بعض",SAIDI_BOARD_CFG.reward)}catch(e){}try{On.current&&On.current.pushClubMail&&On.current.pushClubMail("مجلس الإدارة","قرار المجلس: صرف مكافأة","المجلس قرر يصرف مكافأة "+SAIDI_BOARD_CFG.reward.toLocaleString("en-US")+" ج للفريق على ٣ انتصارات ورا بعض.")}catch(e){}}catch(e){}},[bt&&bt.name,fn&&fn.seasonNo,ca,ma]);const Gl=[{id:"wallet",label:"محفظة الكوتش",short:"محفظة الكوتش",icon:"vault"},{id:"home_dashboard",label:"ديوان الكوتش",short:"الديوان",icon:"diwan"},{id:"squad",label:"فرسان المعركة",short:"الفريق",icon:"shirt"},{id:"tactics",label:"لوحة التكتيك",short:"التكتيك",icon:"tactics"},{id:"transfers",label:"قهوة المزايدات",icon:"exchange"},{id:"training",label:"معسكر الشاي المغربي",icon:"courses"},{id:"fixtures",label:"المسابقات",short:"المسابقات",icon:"trophy"},{id:"stadium",label:"ملعب البلدية",icon:"stadium"},{id:"friendlies",label:"مباراة ودية",short:"ودية",icon:"ball"},{id:"media_press",label:"إعلام وقهوة الصعيد",icon:"mic"},{id:"board",label:"ديوان العمدة",icon:"board"},{id:"board_goals",label:"أهداف مجلس الإدارة",icon:"board"},{id:"cousins",label:"أولاد العم",icon:"handshake"},{id:"youth_league",label:"دوري العيال والناشئين",icon:"seedling"},{id:"scout",label:"مخبر الصعيد وكشاف المواهب",icon:"search"},{id:"sponsors",label:"أكابر ورعاة البلد",icon:"megaphone"},{id:"career",label:"مسيرة المدرب",short:"المسيرة",icon:"medal"},{id:"daily",label:"يوميات الكوتش",short:"اليوميات",icon:"calendar"},{id:"my_matches",label:"ماتشاتي",short:"ماتشاتي",icon:"calendar"},{id:"stats",label:"إحصائيات الدوري والكأس",short:"الإحصائيات",icon:"chart"},{id:"pred_studio",label:"استوديو التوقعات",short:"استوديو التوقعات",icon:"chart"}];if(Ql.on&&!_e&&!String(window.location.hash||"").includes("admin"))return React.createElement("div",{dir:"rtl",className:"min-h-screen flex flex-col items-center justify-center p-6 text-center space-y-4",style:{background:"#050505",color:"#f6f9ff"}},React.createElement("div",{className:"text-6xl"},""),React.createElement("h1",{className:"text-2xl font-black",style:{color:"#e8c66a"}},"جاري تحديث اللعبة"),React.createElement("p",{className:"text-sm max-w-xs",style:{color:"#c8ced4"}},Ql.msg||"دقايق ونرجعلك يا كوتش. شغلك متأمّن ومحفوظ، جرّب تاني كمان شوية."));if(n.gameMaintenance&&qe&&!_e)return React.createElement("div",{className:"min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-center space-y-5"},React.createElement("div",{className:"text-6xl"},""),React.createElement("h1",{className:"text-2xl font-black text-amber-400"},"اللعبة في صيانة وتطوير من قِبل الإدارة"),React.createElement("p",{className:"text-sm text-slate-300 max-w-md"},"عذراً يا كوتش ",qe.name,"، إدارة اللعبة تقوم حالياً بتحديث البطولات وجداول المباريات الميلادية. سنعود للعمل قريباً!"),React.createElement("button",{onClick:()=>{try{window.fbAuth&&window.fbAuth.signOut()}catch(e){}try{localStorage.setItem("saidi_signed_out_v1","1")}catch(_){}Ze(null)},className:"bg-emerald-950 hover:bg-emerald-900 text-emerald-100 border border-emerald-700 font-black px-5 py-2.5 rounded-xl text-xs"},"تسجيل الخروج"));const saidiKeyOf=e=>String(e||"").toLowerCase().replace(/[^a-z0-9]/g,"_"),
+wt(e=>({...e,budget:e.budget+f+M+__bb,boardConfidence:h,squad:__fill.club.squad}));try{window.__saidiContractFollowUp(__croll,n,{mail:(typeof Ve!=="undefined"?Ve:null),news:(typeof sr!=="undefined"?sr:null),setMarket:(typeof IA!=="undefined"?IA:null),toast:window.__saidiSay,db:(typeof db!=="undefined"?db:null)})}catch(__ce){}try{window.__saidiAiLeagueRollover&&window.__saidiAiLeagueRollover(C)}catch(__ae){}try{Ct(e=>e&&e.age?{...e,age:Math.min(85,Number(e.age)+1)}:e)}catch(e){}const v=C+1,k={...n,boardConfidence:h},U=zn(k,A.coachProfile.name||"كوتش",B,nextSeasonStartMs());Xn(U);const G=makeRng("obj|"+n.name+"|"+v);let L=null;B!==l&&B<l&&!hasLicenseForTier(R.licenses,B)&&(L={need:LICENSE_FOR_TIER[B],untilRound:8},Q.licenseNote=`الفريق صعد لمستوى بيحتاج ${LICENSES[L.need].name}. معاك مهلة لحد الجولة 8 تخلص الدورة (خصم 50% على الرسوم) من تبويب مسيرة المدرب.`);const F=sl(R,B,"end|"+Date.now(),[n.name]);Q.offersCount=F.length,R={...R,seasonNo:v,cup:U.cup,offers:F,licenseGrace:L,nationalOffer:S||R.nationalOffer,...window.SAIDI_BOARD?window.SAIDI_BOARD.seasonRollover(R,{promoted:u,relegated:E,tier:l,newTier:B,met:g,total:d.length}):{},seasonStats:{round:0,cupRound:0,wins:0,draws:0,losses:0,derbyWins:0},contract:{...r,tier:B,seasonNo:v,objectives:makeObjectives(B,G),matchesInContract:r.matchesInContract}},bn(R),A.career=R,Sn({...Q})})(g,k,C);else if(C<=12&&U>=5&&!(window.SAIDI_BOARD&&window.SAIDI_BOARD.inGrace(k)))Zn("فقدان ثقة مجلس الإدارة بعد سلسلة نتائج سيئة",k,{rank:f.rank});else{try{if(k&&k.sackWarn&&!(C<=12&&U>=5)){k=Object.assign({},k,{sackWarn:null});bn(k);a.career=k;try{Ve("مجلس الإدارة","الإنذار اتشال","النتايج اتحسنت والإنذار اللي كان عليك اتشال. كمّل كده.")}catch(_m4){}}}catch(_sw){}if(10===d&&!(k.offers||[]).length){const e=sl(k,r.tier,"mid|"+Date.now(),[A.name]);e.length&&(k={...k,offers:e},a.career=k,Ve("عروض الأندية الكبرى ",` وصلك ${e.length} ${1===e.length?"عرض":2===e.length?"عرضين":e.length>=3&&e.length<=10?"عروض":"عرض"} من أندية أكبر`,`أداءك لفت الأنظار! ${e.map(e=>e.club).join("، ")}. افتح تبويب مسيرة المدرب.`))}k.licenseGrace&&d>=k.licenseGrace.untilRound&&!hasLicenseForTier(k.licenses,r.tier)?Zn(`ما خلصتش ${LICENSES[k.licenseGrace.need].name} في المهلة المحددة`,k,{rank:f.rank}):bn(k)}})(t,a):"tournament"===e?((e,t)=>{const a=Yn.current,cur=a.career&&a.career.tour;if(!cur||cur.finished)return;const res=saidiTourAdvance({tour:cur,myMatchId:e.id,result:t,clubName:a.club&&a.club.name});if(!res)return;const T=res.tour,edKey=String(T.season||1)+"-"+String(T.editionNo||1),paidList=Array.isArray(a.career.tourPaid)?a.career.tourPaid:[],alreadyPaid=paidList.indexOf(edKey)>=0,prize=alreadyPaid?0:Number(T.prizes&&T.prizes[res.prizeKey]||0),honors=res.prizeKey==="champion"?(a.career.honors||[]).concat([{title:"بطل "+T.name,season:a.career.seasonNo,icon:"🏆",major:false}]):a.career.honors||[],career=Object.assign({},a.career,{tour:T,honors:honors,tourPaid:prize>0?paidList.concat([edKey]):paidList}),side=Number(t.userSide)>=0?Number(t.userSide):0,club=Object.assign({},a.club,{budget:(Number(a.club.budget)||0)+prize,squad:al(a.club.squad,(t.players||[])[side],res.win,!res.win)});bn(career);a.career=career;wt(club);a.club=club;prize>0&&We("income","بطولات","جايزة "+T.name+" — "+(res.prizeKey==="champion"?"البطل":res.prizeKey==="runner"?"الوصيف":"نصف النهائي"),prize);aa(x=>Object.assign({},x,{matchesPlayed:x.matchesPlayed+1,wins:x.wins+(res.win?1:0),losses:x.losses+(res.win?0:1),tournamentsWon:x.tournamentsWon+(res.prizeKey==="champion"?1:0)}));res.prizeKey==="champion"&&Ct(x=>Object.assign({},x,{xp:x.xp+400,trophyHistory:[{title:"بطل "+T.name+" ("+a.club.name+")",xpEarned:400,date:formatShortGregorian((new Date).toISOString())}].concat(x.trophyHistory||[])}));Ve("البطولات"," "+SAIDI_TOUR_ROUNDS[res.stage]+" — "+T.name,res.win?res.prizeKey==="champion"?"مبروك! "+a.club.name+" بطل "+T.name+". الجايزة "+prize.toLocaleString()+" ج دخلت خزينة النادي.":"عدّيت "+SAIDI_TOUR_ROUNDS[res.stage]+" وكملت في البطولة. ماتش "+SAIDI_TOUR_ROUNDS[res.stage+1]+" جاهز في تاب البطولات.":"خرجت من "+T.name+" في "+SAIDI_TOUR_ROUNDS[res.stage]+"."+(prize>0?" جايزة المركز "+prize.toLocaleString()+" ج دخلت الخزينة.":" مفيش جوايز من ربع النهائي."))})(t,a):"cup"===e?((e,t)=>{const a=Yn.current,A=a.career.cup,r=a.club,n=a.cupMatches.find(t=>t.id===e.id);if(!n||"- vs -"!==n.score||!A||A.finished)return;const l=e.home===r.name,s=t.winner===(l?0:1),[o,c]=t.goals,i=makeRng(`cupr|${A.round}|${A.season}|${r.name}`),d=e=>{const t=[];for(let a=0;a<e.length;a+=2){const n=e[a],l=e[a+1];if(n===r.name||l===r.name){t.push(null);continue}const s=simBotMatch(A.strengths[n]||70,A.strengths[l]||70,i,!0);t.push(0===s.winner?n:l)}return t};let g=d(A.alive).map((e,t)=>e||(s?r.name:A.alive[2*t]===r.name?A.alive[2*t+1]:A.alive[2*t])),m={...A,alive:g,round:A.round+1,userOut:!s,userReached:s?A.round+1:A.round};if(s)1===g.length&&(m.champion=r.name,m.finished=!0);else{let e=g;for(;e.length>1;)e=d(e).map((t,a)=>t||e[2*a]);m.champion=e[0],m.finished=!0}const u=`${o} - ${c}${t.pens?` (ترجيح ${t.pens[0]}-${t.pens[1]})`:""}`,E=a.cupMatches.map(t=>t.id===e.id?{...t,status:"انتهت ",score:u}:t);let p=null;s&&!m.finished&&(p=cupMatchFor(m,r.name,m.round,a.leagueMeta.startMs||Date.now()));const f=p?E.concat([p]):E;ua(f),pa(!!m.finished),a.cupMatches=f;const b=a.career&&a.career.tier||r&&r.tier||4,w=m.champion===r.name?"champion":m.finished?cupStageFor(!1,A.round):null,h=w?cupTierPrize(b,w):0,B=Nr(a.infrastructure,!0),x=(l?B.totalMatchdayIncome:Math.round(.25*B.totalMatchdayIncome))+h;let C=clampN((null==r.boardConfidence?65:r.boardConfidence)+(s?2:-2),0,100);const y=s?5+3*A.round+(m.champion===r.name?120:0):-1;let R=a.career.honors||[];m.champion===r.name&&(R=R.concat([{title:`بطل ${Wn()}`,season:a.career.seasonNo,icon:"",major:!0}]));let I=ll({...a.career,cup:m,honors:R,seasonStats:{...a.career.seasonStats,cupRound:s?A.round+1:a.career.seasonStats.cupRound}},y);bn(I),a.career=I,wt(e=>({...e,budget:e.budget+x,boardConfidence:C,squad:al(e.squad,t.players[l?0:1],s,!s)})),a.club={...a.club,boardConfidence:C},We("income","مباريات",`إيراد مباراة الكأس (${e.round})`,B.totalMatchdayIncome),h>0&&We("income","بطولات",`جائزة بطل ${Wn()}`,h),nn(),rl(t,e.home,e.away,"CUP_TOUR",Wn(),[]),nl("CUP_TOUR",(n&&null!=n.roundIdx?n.roundIdx:0)+1,t,e.home,e.away,[]),aa(e=>({...e,matchesPlayed:e.matchesPlayed+1,wins:e.wins+(s?1:0),losses:e.losses+(s?0:1),tournamentsWon:e.tournamentsWon+(m.champion===r.name?1:0)})),m.champion===r.name&&Ct(e=>({...e,xp:e.xp+800,trophyHistory:[{title:`بطل ${Wn()} (${r.name})`,xpEarned:800,date:formatShortGregorian((new Date).toISOString())},...e.trophyHistory||[]]})),Ve("نتائج البطولات",` ${e.round}: ${e.home} ${u} ${e.away}`,s?m.champion===r.name?` أنتم أبطال الكأس! دخل الخزينة +${x.toLocaleString()} ج.`:`تأهلتم للدور التالي. +${x.toLocaleString()} ج.`:`خرجتم من الكأس. الإيراد +${x.toLocaleString()} ج.`)})(t,a):"national"===e&&((e,t)=>{const a=Yn.current,A=a.career.national;if(!A)return;if(!A.matches.find(t=>t.id===e.id&&"- vs -"===t.score))return;const r=0===t.winner,n=`${t.goals[0]} - ${t.goals[1]}${t.pens?` (ترجيح ${t.pens[0]}-${t.pens[1]})`:""}`;if(A.friendly){const l=null===t.winner,s=A.matches.map(t=>t.id===e.id?{...t,score:n,status:"انتهت "}:t),o=ll({...a.career,national:{...A,matches:s,finished:!0,nextAt:Date.now()+2592e5}},r?15:l?5:-2);return bn(o),a.career=o,void Ve("اتحاد الكرة ",` ودية دولية: ${n}`,r?"فوز ودّي كويس، الاتحاد متابع شغلك.":l?"تعادل في ودية محترمة، الاتحاد بيقيّم الأداء.":"خسارة ودية، الاتحاد عايز يشوف رد فعل في الودية الجاية.")}const l=A.tournament;let s=A.matches.map(t=>t.id===e.id?{...t,score:n,status:"انتهت "}:t),o={...l},c=a.career.honors||[],i=r?25:-2;r?l.round>=2?(o={...l,finished:!0,champion:!0},c=c.concat([{title:`بطل ${l.name} مع منتخب مصر`,season:a.career.seasonNo,icon:"",major:!0}]),i+=150):(o={...l,round:l.round+1},s=s.concat([cl(o.round,A.opps[o.round]||ol[o.round],80+3*o.round,Date.now())])):o={...l,finished:!0};let d=ll({...a.career,honors:c,national:{...A,tournament:o,matches:s}},i);o.finished&&(d={...d,national:{...d.national,nextAt:Date.now()+2592e5}}),bn(d),a.career=d,Ve("اتحاد الكرة ",` ${e.round}: ${n}`,r?o.champion?" مبروك! منتخب مصر بطل بطولة الأمم بقيادتك!":"تأهل المنتخب للدور التالي.":"خرج المنتخب من البطولة.")})(t,a)},gl=(e,t)=>{const a=il(e,t);if(!a||"- vs -"!==a.score)return;if(a.scheduledAt&&Date.now()<new Date(a.scheduledAt).getTime())return void __saidiSay("⛔ ممنوع نتيجة فورية قبل ميعاد الماتش.\n"+formatGregorianDateTime(a.scheduledAt));const A=tl(e,a),r=simulateQuick(A.home,A.away,{needWinner:A.needWinner,userSide:A.userSide,neutral:"national"===e});try{localStorage.setItem("saidi_last_settle_v1",JSON.stringify({kind:e,id:t,home:A.home&&A.home.name||a.home||"",away:A.away&&A.away.name||a.away||"",round:a.round||a.roundNo||"",goals:r.goals,events:(r.events||[]).slice(0,10),at:Date.now()}))}catch(_lsr){}dl(e,a,r)},ml=(e,t)=>{if("national"!==e&&"ntt"!==e&&nttCampActive(Yn.current.career))return void __saidiSay("معسكر المنتخب شغال يا كوتش — ماتشات النادي موقوفة لحد ما البطولة تخلص.");const a=il(e,t);if(!a)return;if("- vs -"!==a.score){try{window.__saidiShowReplay&&window.__saidiShowReplay({home:a.home,away:a.away,scoreText:a.score,round:a.round||a.roundNo})}catch(_mlr){}return;}if(Date.now()<new Date(a.scheduledAt).getTime())return void __saidiSay(` ممنوع لعب المباراة قبل موعدها الميلادي المحدد!\n ${formatGregorianDateTime(a.scheduledAt)}`);if("national"!==e&&!1===ul())return;if("national"!==e){const __sq=(Yn.current&&Yn.current.club&&Yn.current.club.squad)||[];if(__sq.length<14)return void __saidiSay("محتاج ١٤ لاعب\nقايمتك "+__sq.length+" لاعب بس. ضم من السوق الأول عشان تقدر تنزل ماتش.")}const A=tl(e,a);rn(),In({kind:e,matchId:t,...A,key:e+t+Date.now()})},saidiJoinTournament=async()=>{const a=Yn.current,cl=a.club,c=a.career;if(!cl||!c)return;if("employed"!==c.phase||cl.isFree)return void __saidiSay("لازم تكون مدرب في نادي عشان تدخل البطولة.");const tier=Number(c.contract&&c.contract.tier||a.leagueMeta&&a.leagueMeta.tier||4),meta=saidiTourMeta(tier),cur=c.tour,active=cur&&!cur.finished&&Number(cur.season)===Number(c.seasonNo||1)&&String(cur.clubName||"")===String(cl.name||"");if(active)return void __saidiSay("انت مشترك في "+meta.name+" ولسه مخلصتهاش — كملها الأول.");const budget=Number(cl.budget)||0;if(budget<meta.fee)return void __saidiSay("رسم الدخول "+meta.fee.toLocaleString()+" ج وخزينة النادي فيها "+budget.toLocaleString()+" ج. محتاج "+(meta.fee-budget).toLocaleString()+" ج كمان.");if(!(await window.__saidiAskAsync(window.__saidiPayMsg("تأكيد رسم البطولة",meta.name+" — نسخة "+meta.edition,meta.fee,budget),"تمام","إلغاء")))return;const editionNo=cur&&Number(cur.season)===Number(c.seasonNo||1)?Number(cur.editionNo||1)+1:1,tour=saidiTourDraw({clubName:cl.name,tier:tier,seasonNo:Number(c.seasonNo||1),editionNo:editionNo,userStrength:squadStrength(cl.squad)}),career=Object.assign({},c,{tour:tour}),club=Object.assign({},cl,{budget:budget-meta.fee}),opp=tour.myMatches[0].home===cl.name?tour.myMatches[0].away:tour.myMatches[0].home;bn(career);a.career=career;wt(club);a.club=club;We("expense","بطولات","رسم دخول "+meta.name+" (نسخة "+meta.edition+")",meta.fee);Ve("البطولات"," سجلت في "+meta.name,"ناديك "+cl.name+" اتسجل رسمي في "+meta.name+" — نسخة "+meta.edition+" بـ"+saidiArNum(tour.teams)+" فرق. رسم الدخول "+meta.fee.toLocaleString()+" ج اتخصم من الخزينة. ماتش ربع النهائي جاهز دلوقتي ضد "+opp+".")},ul=()=>"employed"===Yn.current.career.phase&&!Yn.current.club.isFree,[nttShootout,nttSetShootout]=useState(null),[El,pl]=useState(null),[fl,bl]=useState(!0),wl=e=>{const t=Yn.current,a=el(t.club.squad,t.matchFormation,t.lineupIds),A={name:e.teamName,formation:FORMATIONS_DB[e.formation]?e.formation:"4-3-3",squad:e.squad&&e.squad.length>=11?e.squad:genSeededSquad(e.teamName,e.rating||75),lineupIds:[],style:"balanced"};rn(),In({kind:"friendly",matchId:0,home:a,away:A,userSide:0,needWinner:!1,title:`مباراة ودية ضد ${e.teamName}`,opponentName:e.teamName,key:"fr"+Date.now()}),function(){try{if(window.__qrPending){window.__qrPending=0;return}var n=0,t=setInterval(function(){n++;var b=[].slice.call(document.querySelectorAll("button")).filter(function(x){return!x.disabled&&"ابدأ المباراة"===(x.innerText||"").trim()});if(b.length){clearInterval(t);b[0].click();return}if(n>120)clearInterval(t)},80)}catch(e){}}()};React.useEffect(()=>{try{if(!qe||!bt||!bt.name||!Array.isArray(bt.squad)||bt.squad.length<11)return;if(!fn||"employed"!==fn.phase)return;if("1"!==localStorage.getItem("saidi_first_match_pending_v1"))return;localStorage.removeItem("saidi_first_match_pending_v1"),localStorage.setItem("saidi_tutorial_after_first_match_v1","1");bn(e=>e?{...e,onb:3}:e);try{Yn.current&&(Yn.current.club=bt,Yn.current.career=fn)}catch(e){}wl(typeof Ol!=="undefined"&&Ol||Kl)}catch(e){try{console.error("saidi: first match open failed",e)}catch(e){}}},[qe&&qe.id,bt&&bt.name,fn&&fn.phase]);React.useEffect(()=>{try{if(Rn)return void localStorage.setItem("saidi_first_match_at_v1",String(Date.now()));const t0=Number(localStorage.getItem("saidi_first_match_at_v1")||0);if(!t0||Date.now()-t0<15e3)return;if("1"!==localStorage.getItem("saidi_tutorial_after_first_match_v1"))return;localStorage.removeItem("saidi_tutorial_after_first_match_v1"),localStorage.removeItem("saidi_first_match_at_v1"),saidiSetTourHold(!1),bn(e=>e?{...e,onb:0}:e)}catch(e){}},[Rn]);useEffect(()=>{const e=setInterval(()=>{const e=Date.now();la(e);const t=Yn.current;if(!t.currentUser||Tn.current)return;if(t.career.course&&e>=t.career.course.endsAt){const a=t.career.course.key,A={...t.career,course:null,licenses:{...t.career.licenses,[a]:{at:e}},licenseGrace:t.career.licenseGrace&&t.career.licenseGrace.need===a?null:t.career.licenseGrace};return bn(A),t.career=A,On.current.pushClubMail("معهد التدريب ",` حصلت على ${LICENSES[a].name}`,"مبروك! الرخصة اتعتمدت وتقدر تتولى أندية المستوى ده."),void __saidiSay(` مبروك يا كوتش! حصلت على ${LICENSES[a].name}`)}if("employed"!==t.career.phase||t.club.isFree||t.liveOpen)return;/* SAIDI-AUTOSETTLE-509-2: حسم تلقائي بعد ٣ ساعات من الميعاد */try{var __due=saidiDueMatches(Yn.current,e-108e5);if(__due.length){Tn.current=!0;try{On.current.autoPlayMatch(__due[0].kind,__due[0].id)}catch(_asd){}setTimeout(function(){Tn.current=!1},400)}}catch(_asd2){}},1e3);return()=>clearInterval(e)},[]),On.current={autoPlayMatch:gl,pushClubMail:Ve},window.__saidiSettleDue=gl;const hl="مركز شباب دشنا",Bl="مركز شباب مدينة دشنا",xl=e=>"string"==typeof e?e.split(hl).join(Bl):e,Cl=e=>{if("string"==typeof e)return xl(e);if(Array.isArray(e))return e.map(Cl);if(e&&"object"==typeof e){const t={};return Object.keys(e).forEach(a=>{t[a]=Cl(e[a])}),t}return e},yl=["كرة السلة","السلة","كرة اليد","الكرة الطائرة","التنس","ملاكمة","سباحة","أولمبياد","فورمولا","NBA","الدوري الإنجليزي","الدوري الإسباني","الدوري الإيطالي","الدوري الألماني","دوري أبطال أوروبا","ريال مدريد","برشلونة","مانشستر","ليفربول","يوفنتوس","بايرن","باريس سان جيرمان","كأس العالم","منتخب البرازيل","منتخب الأرجنتين","ترامب","أسعار الذهب","البورصة","البيتكوين"],Rl=["الدوري","الصعيد","النادي","مركز شباب","المدرب","الكوتش","لاعب","انتقال","الكأس","فريق","الجمهور","الديوان","الماتش","التدريب","الهداف"],Il=e=>{const t=(e=>e?["category","badge","headline","jokeQuote","body","detail","title","summary"].map(t=>"string"==typeof e[t]?e[t]:"").join(" "):"")(e);if(!t.trim())return!1;for(let e=0;e<yl.length;e++)if(t.indexOf(yl[e])>-1)return!1;for(let e=0;e<Rl.length;e++)if(t.indexOf(Rl[e])>-1)return!0;return!1},Dl=e=>{try{e=window.__saidiDeshnaFixDoc(e)||e}catch(_e){}(e=>{try{const t=e=>e.indexOf("20 فريق")>=0&&(e.indexOf("دوري")>=0||e.indexOf("المجموعة")>=0||e.indexOf("الدرجة")>=0)?e.split("20 فريق").join("16 فريق"):e,a=(e,A)=>{if(e&&"object"==typeof e&&!(A>6))if(Array.isArray(e))for(let r=0;r<e.length;r++){const n=e[r];if("string"==typeof n){const a=t(n);a!==n&&(e[r]=a)}else a(n,A+1)}else for(const r of Object.keys(e)){const n=e[r];if("maxTeams"!==r||20!==n)if("string"==typeof n){const a=t(n);a!==n&&(e[r]=a)}else a(n,A+1);else e[r]=16}};a(e,0)}catch(e){}})(e);try{e&&(e=Cl(e))}catch(e){}if(e){try{const t=migrateSavedMoney(e.club,e.career);if(t.migrated&&(e={...e,club:t.club,career:t.career}),e.career){const t=saidiFixCareerWage(e.career);t!==e.career&&(e={...e,career:t}),window.SAIDI_BOARD&&(e={...e,career:window.SAIDI_BOARD.migrateCareer(e.career)})}}catch(e){}try{if(e&&e.club&&window.__saidiPurgeDeshnaSeed){const __q=window.__saidiPurgeDeshnaSeed(e.club);__q.removed.length&&(e={...e,club:__q.club},__q.removed.forEach(function(__p){try{console.info("[saidi] purge-seed (cloud load): removed "+__p.name+" from "+e.club.name+" - seed player unchanged (pos/rating/age match, no purchase or loan markers)")}catch(__x){}}),window.__saidiPurgeReport={club:e.club.name,removed:__q.removed.map(function(x){return x.name}),via:"cloud"})}}catch(__e){}if(e.club&&wt(e.club),e.coachProfile&&Ct(t=>({...t,...e.coachProfile,photoUrl:t.photoUrl||e.coachProfile.photoUrl||""})),e.career&&2===e.career.v){const t=e.career;if(!t.cup||!Array.isArray(t.cup.alive)||0===t.cup.alive.length||t.cup.alive.length>16||Number(t.cup.round)>3){const a=buildCup(e.club?e.club.name:"",e.club&&e.club.governorate,e.leagueMeta&&e.leagueMeta.tier||4,t.seasonNo||1);t.cup=a,e.career=t;const A=cupMatchFor(a,e.club?e.club.name:"",0,e.leagueMeta&&e.leagueMeta.startMs||Date.now());e.cupMatches=A?[A]:[]}bn(t),Yn.current.career=t}if(e.leagueMeta&&ar(e.leagueMeta),Array.isArray(e.standings)&&cr(e.standings.map(t=>t.isHuman&&e.club?{...t,squad:e.club.squad}:t)),Array.isArray(e.leagueSchedule)){const t=((e,t,a)=>{const A={sched:Array.isArray(e)?e.slice():[],cup:Array.isArray(t)?t.slice():[]};try{const e=a&&a.startMs||Date.now(),t=futureSlots("league",e),r=futureSlots("cup",e),n=A.sched.map((e,t)=>({m:e,idx:t})).filter(e=>e.m&&"- vs -"===e.m.score&&"MAIN_LEAGUE"===String(e.m.tournamentId||"MAIN_LEAGUE"));n.sort((e,t)=>(e.m.roundNo||0)-(t.m.roundNo||0)),n.forEach((e,a)=>{const r=t[Math.min(a,t.length-1)];r&&(A.sched[e.idx]=Object.assign({},e.m,{scheduledAt:isoLocalDate(r.at)}))});const l=A.cup.map((e,t)=>({m:e,idx:t})).filter(e=>e.m&&"- vs -"===e.m.score);l.sort((e,t)=>(e.m.roundIdx||0)-(t.m.roundIdx||0)),l.forEach((e,t)=>{const a=r[Math.min(t,r.length-1)];a&&(A.cup[e.idx]=Object.assign({},e.m,{scheduledAt:isoLocalDate(a.at)}))})}catch(e){}return A})(((e,t,a)=>{try{if(!Array.isArray(e)||!e.length||!t||!Array.isArray(t.fixtureOrder)||t.fixtureOrder.length<4)return e;const A=e.filter(e=>"MAIN_LEAGUE"===String(e.tournamentId||"MAIN_LEAGUE"));if(!A.length)return e;const r=doubleRoundRobin(t.fixtureOrder),n=Math.min(30,r.length),l=new Set(A.map(e=>e.roundNo));if(A.length>=n)return e;const s=A.reduce((e,t)=>Math.max(e,t.scheduledAt&&new Date(t.scheduledAt).getTime()||0),0)||Date.now(),o=[];for(let e=0;e<n;e++){if(l.has(e+1))continue;const t=(r[e]||[]).find(e=>e[0]===a||e[1]===a);if(!t)continue;const A=new Date(s+432e5*(o.length+1)),c=e=>String(e).padStart(2,"0");o.push({id:19e4+e+1,tournamentId:"MAIN_LEAGUE",roundNo:e+1,round:`الجولة ${e+1} من ${n}`,home:t[0],away:t[1],scheduledAt:`${A.getFullYear()}-${c(A.getMonth()+1)}-${c(A.getDate())}T${c(A.getHours())}:${c(A.getMinutes())}`,status:"مجدولة بالتاريخ الميلادي ⏳",score:"- vs -"})}return o.length&&console.log("league format migrated: +"+o.length+" matchdays"),e.concat(o)}catch(t){return e}})(e.leagueSchedule,e.leagueMeta,e.club&&e.club.name),e.cupMatches,e.leagueMeta,e.club&&e.club.name);e.cupMatches=t.cup;const a=((window.__SAIDI_SETTLE&&window.__SAIDI_SETTLE.mergeSchedules(Yn.current&&Yn.current.leagueSchedule,t.sched,e.leagueMeta))||t.sched);ia(a),Yn.current.leagueSchedule=a}else ia([]);Array.isArray(e.cupMatches)?ua(e.cupMatches):ua([]),e.career&&e.career.cup&&pa(!!e.career.cup.finished),e.coachStats&&aa(e.coachStats),e.infrastructure&&QA({...DEFAULT_INFRASTRUCTURE,...e.infrastructure}),e.boardStaff&&vA(e.boardStaff),Array.isArray(e.sponsorsAccepted)&&_A(INITIAL_SPONSORS.map(t=>({...t,accepted:e.sponsorsAccepted.includes(t.id)}))),Array.isArray(e.lineupIds)&&e.lineupIds.length&&Ta(e.lineupIds),e.matchFormation&&Sa(e.matchFormation),Array.isArray(e.ledger)&&e.ledger.length&&Je(e.ledger),e.email&&localStorage.setItem("saidi_state_owner_v1",e.email),Fn.current=Date.now()+4e3}},Sl=async e=>{const t=(e.email||"").toLowerCase(),a=localStorage.getItem("saidi_state_owner_v1");let A=null;if(firebaseReady&&db)try{const t=await saidiAuthRead("career_saves",Pn(e),!0);t&&t.exists&&(A=t.data())}catch(e){}if(A&&A.club&&A.career)return Dl(A),Gn.current=A.savedAtMs||0,localStorage.setItem("saidi_career_seen_ms_v1",String(Gn.current)),{club:A.club};if(!a||a===t){localStorage.setItem("saidi_state_owner_v1",t);let e=null;try{e=JSON.parse(localStorage.getItem("saidi_club_data_v13")||"null")}catch(e){}return{club:e}}let r=null;if(firebaseReady&&db)try{const t=await saidiAuthRead("coaches",Pn(e),!0);t&&t.exists&&(r=t.data())}catch(e){}if(localStorage.setItem("saidi_state_owner_v1",t),r&&r.youthCenter&&Array.isArray(r.squad)&&r.squad.length>=11){const t={name:r.youthCenter,governorate:r.governorate||"قنا",shortName:r.youthCenter.slice(0,3),badgeBg:LOGO_OPTIONS[0].bg,badgeIcon:"",budget:r.budget||NEW_PLAYER_STARTING_BUDGET,boardConfidence:70,squad:r.squad},a=r.leagueTier||4,A=buildLegacyCareer(t,a,r.xp||0,0),n=zn(t,r.name||e.name,a,1,nextSeasonStartMs());return Xn(n),A.cup=n.cup,bn(A),Yn.current.career=A,Ct(t=>{const __newer=(a,b)=>{a=a||null;b=b||null;if(!a)return b;if(!b)return a;return Number(a.day)>=Number(b.day)?a:b};return{...t,name:r.name||e.name,xp:r.xp||0,coins:r.coins||0,dailyClaim:__newer(r.dailyClaim,t.dailyClaim),questClaims:__newer(r.questClaims,t.questClaims),missionsDay:r.missionsDay||t.missionsDay||null,trophyHistory:[],friends:[]}}),{club:t}}const n=freshCareer("unemployed");return n.offers=makeOffers(4,4,"login|"+t,{nowMs:Date.now()}),bn(n),Yn.current.career=n,ia([]),ua([]),cr([]),Ct(t=>({...t,name:e.name,xp:0,coins:2500,trophyHistory:[],friends:[]})),{club:FREE_CLUB}};useEffect(()=>{if(!(firebaseReady&&db&&qe&&qe.email&&"none"!==fn.phase))return;const e=setTimeout(async()=>{const e=Yn.current;if(!e.currentUser)return;const t=(()=>{const e=Yn.current;return cleanForCloud({v:2,email:(e.currentUser.email||"").toLowerCase(),club:e.club,coachProfile:{...e.coachProfile,photoUrl:e.coachProfile&&e.coachProfile.photoUrl||""},career:e.career,leagueMeta:e.leagueMeta,standings:e.standings.map(e=>e.isHuman?{...e,squad:void 0}:e),leagueSchedule:e.leagueSchedule,cupMatches:e.cupMatches,coachStats:e.coachStats,infrastructure:e.infrastructure,boardStaff:e.boardStaff,sponsorsAccepted:(e.sponsors||[]).filter(e=>e.accepted).map(e=>e.id),lineupIds:e.lineupIds,matchFormation:e.matchFormation,ledger:(e.financialLedger||[]).slice(0,40)})})(),a=stableStringify(t);if(a===Ln.current)return;if(Date.now()<(window.__saidiCloudPauseUntil||0)){Ln.current="";return}if(Date.now()<Fn.current)return void(Ln.current=a);Ln.current=a;const __sd=async()=>{try{window.__saveStat=Object.assign(window.__saveStat||{},{cloudState:"pending"})}catch(e){}try{window.__LK&&window.__LK.setDoc(t)}catch(_lk){}const A=db.collection("career_saves").doc(Pn(e.currentUser));try{const e=await db.runTransaction(async e=>{const a=await e.get(A),r=a.exists?a.data():null;if(r&&r.deviceId&&r.deviceId!==pn.current&&(r.savedAtMs||0)>Gn.current)throw new Error("stale-device");const n=Date.now();return e.set(A,{...t,savedAtMs:n,deviceId:pn.current}),n});Gn.current=e,localStorage.setItem("saidi_career_seen_ms_v1",String(e));window.__saidiCloudPauseUntil=0;try{window.__saveStat=Object.assign(window.__saveStat||{},{cloud:e,cloudState:"ok"})}catch(e){}}catch(err){Ln.current="";var _m=String(err&&err.message||""),_c=String(err&&err.code||"");if(_m.indexOf("stale")>=0){try{window.__saveStat=Object.assign(window.__saveStat||{},{cloudState:"loaded-newer"})}catch(_){}try{A.get().then(function(d){try{if(!d.exists)return;var v=d.data()||{};if(!(v.club&&v.career))return;Gn.current=Number(v.savedAtMs||0);localStorage.setItem("saidi_career_seen_ms_v1",String(Gn.current));Dl(v);window.__saidiToast&&window.__saidiToast("فيه نسخة أحدث على السيرفر","جبنالها وحمّلناها بدل ما نكتب فوقها. كمّل من مكانها.")}catch(_){}}).catch(function(){})}catch(_){}return}if(/resource-exhausted|quota|429/i.test(_c+_m)){window.__saidiCloudPauseUntil=Date.now()+12e4;try{window.__saveStat=Object.assign(window.__saveStat||{},{cloudState:"paused"})}catch(_){}return}try{window.__saveStat=Object.assign(window.__saveStat||{},{cloudState:"error"})}catch(_){}}};if(window.__saidiBatch&&window.__saidiBatch(__sd,t))return;await __sd();},1800);return()=>clearTimeout(e)},[bt,xt,fn,tr,or,ca,ma,ta,NA,MA,ZA,Fa,Da,qe&&qe.email]),useEffect(()=>{if(!(firebaseReady&&db&&qe&&qe.email))return;const e=db.collection("career_saves").doc(Pn(qe)).onSnapshot(e=>{if(!e.exists)return;const t=e.data();t.deviceId!==pn.current&&(t.savedAtMs||0)>Gn.current&&t.club&&t.career&&(Gn.current=t.savedAtMs,localStorage.setItem("saidi_career_seen_ms_v1",String(t.savedAtMs)),Dl(t))},()=>{});return()=>e()},[qe&&qe.email]),useEffect(()=>{if(!(firebaseReady&&db&&qe&&qe.email))return;const un=db.collection("career_saves").doc(Pn(qe)).onSnapshot(snap=>{try{if(!snap.exists)return;const d=snap.data();if(!d||!d.career||!d.career.nationalTeamManager)return;if(d.deviceId===pn.current)return;if(Number(d.nttAtMs||0)<=Number(nttSeen.current||0))return;nttSeen.current=Number(d.nttAtMs||0);const cur=Yn.current.career||{};const next={...cur,nationalTeamManager:d.career.nationalTeamManager};bn(next);Yn.current.career=next}catch(e){}},()=>{});return()=>{try{un()}catch(e){}}},[qe&&qe.email]),useEffect(()=>{try{localStorage.setItem("saidi_career_v1",JSON.stringify(fn))}catch(e){}},[fn]);const Nl=useRef(!1);useEffect(()=>{if(Nl.current)return;if(!fn||2!==fn.v)return;if(!bt||!bt.name)return;const e=fn.cup&&Array.isArray(fn.cup.alive)?fn.cup.alive:null,t=!fn.cup||!e||0===e.length||e.length>16||Number(fn.cup.round)>3;if(Nl.current=!0,!t)return;const a=buildCup(bt.name,bt.governorate,tr&&tr.tier||4,fn.seasonNo||1);bn(e=>e&&2===e.v?{...e,cup:a}:e);const A=cupMatchFor(a,bt.name,0,tr&&tr.startMs||Date.now());A&&ua(e=>Array.isArray(e)&&e.some(e=>e&&null!=e.roundIdx)?e:[A])},[fn&&fn.v,bt&&bt.name,tr&&tr.startMs]),useEffect(()=>{try{localStorage.setItem("saidi_ads_v1",JSON.stringify(Nn)),localStorage.setItem("saidi_brand_leagues_v1",JSON.stringify(kn))}catch(e){}},[Nn,kn]),useEffect(()=>{if(!firebaseReady||!db)return;const e=db.collection("marketing_ads").onSnapshot(e=>{const t=[];e.forEach(e=>t.push(e.data())),Qn(t.sort((e,t)=>(t.createdAtMs||0)-(e.createdAtMs||0)))},()=>{}),t=db.collection("admin_config").doc("brand_leagues").onSnapshot(e=>{e.exists&&Un(e.data().items||{})},()=>{});return()=>{e(),t()}},[]);const[Ql,Ml]=useState({on:!1,msg:""});useEffect(()=>{if(!firebaseReady||!db)return;const e=db.collection("admin_config").doc("maintenance").onSnapshot(e=>{Ml(e.exists?{on:!!e.data().on,msg:e.data().msg||""}:{on:!1,msg:""})},()=>{});return()=>e()},[]);const vl=(e,t)=>{if(e.money&&(wt(t=>({...t,budget:Math.max(0,t.budget+e.money)})),We(e.money>0?"income":"expense","يوميات الكوتش",t,Math.abs(e.money))),wt(t=>({...t,boardConfidence:clampN((null==t.boardConfidence?65:t.boardConfidence)+(e.conf||0),0,100),squad:e.morale||e.fit?t.squad.map(t=>({...t,morale:clampN((isFinite(Number(t.morale))?Number(t.morale):90)+(e.morale||0),30,100),fitness:clampN((isFinite(Number(t.fitness))?Number(t.fitness):90)+(e.fit||0),40,100)})):t.squad})),e.conf&&(Yn.current.club={...Yn.current.club,boardConfidence:clampN((null==Yn.current.club.boardConfidence?65:Yn.current.club.boardConfidence)+e.conf,0,100)}),e.rep){const t=ll(Yn.current.career,e.rep);Yn.current.career=t,bn(t)}},kl=(e,t)=>{const a=dayKey(saidiNow());vl(t.fx,`قرار يومي: ${e.title}`);const A=Yn.current.career,r={...A,daily:{...A.daily||{},eventDay:a,eventChoice:t.t}};bn(r),Yn.current.career=r,Ve("يوميات الكوتش ",`${e.icon} ${e.title}: قرارك`,`اخترت: ${t.t}.`)},Ul=(e,t)=>{vl(t.fx,"المؤتمر الصحفي");const a=Yn.current.career,A={...a,daily:{...a.daily||{},press:{...e,done:!0}}};bn(A),Yn.current.career=A,sr("تصريحات الكوتش ","نشرة الصعيد",` الكابتن ${Yn.current.coachProfile.name} في المؤتمر الصحفي: "${t.t}"`,"القهاوي كلها بتتكلم في التصريح ده!",1)};useEffect(()=>{try{const e=bt&&bt.name||"";if(!e||!fn||"employed"!==fn.phase)return;const t=[...ca||[],...ma||[]].filter(t=>t&&(t.home===e||t.away===e)&&t.score&&"- vs -"!==t.score);t.sort((e,t)=>new Date(e.scheduledAt||0)-new Date(t.scheduledAt||0));let a=0;for(let A=t.length-1;A>=0;A--){const r=String(t[A].score).match(/(\d+)\s*-\s*(\d+)/);if(!r)break;const n=+r[1],l=+r[2];if(!((t[A].home===e?n:l)>(t[A].home===e?l:n)))break;a++}if(a<SAIDI_BOARD_CFG.rewardStreak)return;const A=(("function"==typeof saidiClubAcctWho?saidiClubAcctWho(null):"")||"guest")+":"+(fn.seasonNo||0)+":"+t.length;let r={};try{r=JSON.parse(localStorage.getItem("saidi_board_reward_v1")||"{}")||{}}catch(e){r={}}if(r&&r[A])return;r[A]=Date.now();try{localStorage.setItem("saidi_board_reward_v1",JSON.stringify(r))}catch(e){}wt(e=>({...e,budget:(Number(e.budget)||0)+SAIDI_BOARD_CFG.reward}));try{We&&We("income","مجلس الإدارة","مكافأة ٣ انتصارات ورا بعض",SAIDI_BOARD_CFG.reward)}catch(e){}try{On.current&&On.current.pushClubMail&&On.current.pushClubMail("مجلس الإدارة","قرار المجلس: صرف مكافأة","المجلس قرر يصرف مكافأة "+SAIDI_BOARD_CFG.reward.toLocaleString("en-US")+" ج للفريق على ٣ انتصارات ورا بعض.")}catch(e){}}catch(e){}},[bt&&bt.name,fn&&fn.seasonNo,ca,ma]);const Gl=[{id:"wallet",label:"محفظة الكوتش",short:"محفظة الكوتش",icon:"vault"},{id:"home_dashboard",label:"ديوان الكوتش",short:"الديوان",icon:"diwan"},{id:"squad",label:"فرسان المعركة",short:"الفريق",icon:"shirt"},{id:"tactics",label:"لوحة التكتيك",short:"التكتيك",icon:"tactics"},{id:"transfers",label:"قهوة المزايدات",icon:"exchange"},{id:"training",label:"معسكر الشاي المغربي",icon:"courses"},{id:"fixtures",label:"المسابقات",short:"المسابقات",icon:"trophy"},{id:"stadium",label:"ملعب البلدية",icon:"stadium"},{id:"friendlies",label:"مباراة ودية",short:"ودية",icon:"ball"},{id:"media_press",label:"إعلام وقهوة الصعيد",icon:"mic"},{id:"board",label:"ديوان العمدة",icon:"board"},{id:"board_goals",label:"أهداف مجلس الإدارة",icon:"board"},{id:"cousins",label:"أولاد العم",icon:"handshake"},{id:"youth_league",label:"دوري العيال والناشئين",icon:"seedling"},{id:"scout",label:"مخبر الصعيد وكشاف المواهب",icon:"search"},{id:"sponsors",label:"أكابر ورعاة البلد",icon:"megaphone"},{id:"career",label:"مسيرة المدرب",short:"المسيرة",icon:"medal"},{id:"daily",label:"يوميات الكوتش",short:"اليوميات",icon:"calendar"},{id:"my_matches",label:"ماتشاتي",short:"ماتشاتي",icon:"calendar"},{id:"stats",label:"إحصائيات الدوري والكأس",short:"الإحصائيات",icon:"chart"},{id:"pred_studio",label:"استوديو التوقعات",short:"استوديو التوقعات",icon:"chart"}];if(Ql.on&&!_e&&!String(window.location.hash||"").includes("admin"))return React.createElement("div",{dir:"rtl",className:"min-h-screen flex flex-col items-center justify-center p-6 text-center space-y-4",style:{background:"#050505",color:"#f6f9ff"}},React.createElement("div",{className:"text-6xl"},""),React.createElement("h1",{className:"text-2xl font-black",style:{color:"#e8c66a"}},"جاري تحديث اللعبة"),React.createElement("p",{className:"text-sm max-w-xs",style:{color:"#c8ced4"}},Ql.msg||"دقايق ونرجعلك يا كوتش. شغلك متأمّن ومحفوظ، جرّب تاني كمان شوية."));if(n.gameMaintenance&&qe&&!_e)return React.createElement("div",{className:"min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-center space-y-5"},React.createElement("div",{className:"text-6xl"},""),React.createElement("h1",{className:"text-2xl font-black text-amber-400"},"اللعبة في صيانة وتطوير من قِبل الإدارة"),React.createElement("p",{className:"text-sm text-slate-300 max-w-md"},"عذراً يا كوتش ",qe.name,"، إدارة اللعبة تقوم حالياً بتحديث البطولات وجداول المباريات الميلادية. سنعود للعمل قريباً!"),React.createElement("button",{onClick:()=>{try{window.fbAuth&&window.fbAuth.signOut()}catch(e){}try{localStorage.setItem("saidi_signed_out_v1","1")}catch(_){}Ze(null)},className:"bg-emerald-950 hover:bg-emerald-900 text-emerald-100 border border-emerald-700 font-black px-5 py-2.5 rounded-xl text-xs"},"تسجيل الخروج"));const saidiKeyOf=e=>String(e||"").toLowerCase().replace(/[^a-z0-9]/g,"_"),
 saidiGovNames=()=>Object.keys(UPPER_EGYPT_DATA||{}),
 saidiGovOfClub=e=>{const t=Object.keys(UPPER_EGYPT_DATA||{});for(let a=0;a<t.length;a++)if((UPPER_EGYPT_DATA[t[a]]||[]).indexOf(e)>-1)return t[a];return ""},
 saidiAuthRemain=()=>{try{const a=window.__saidiAuthGuardApi;if(!a||!a.deadline)return 8000;return Math.max(900,a.deadline-Date.now())}catch(_){return 8000}},saidiCloudErr=e=>{const k=(window.__saidiAuthGuardApi&&window.__saidiAuthGuardApi.kind)?window.__saidiAuthGuardApi.kind(e):"busy";return{code:"saidi/cloud-"+(k==="net"?"net":"busy")}},saidiAuthRead=async(col,key,soft)=>{if(!(firebaseReady&&db)){if(soft)return null;throw{code:"saidi/cloud-busy"}}let d;try{d=await window.__saidiAuthGuardApi.cap(db.collection(col).doc(key).get(),saidiAuthRemain(),col)}catch(e){if(soft)return null;throw saidiCloudErr(e)}if(window.__saidiAuthGuardApi&&window.__saidiAuthGuardApi.cancelled)throw{code:"saidi/cancelled"};return d},saidiCoachWrite=async(e,t)=>{if(!(firebaseReady&&db)||!e)return !1;try{return await window.__saidiAuthGuardApi.cap(db.collection("coaches").doc(saidiKeyOf(e)).set(t,{merge:!0}),saidiAuthRemain(),"coaches-write"),!0}catch(a){return !1}},
@@ -6011,6 +6334,7 @@ saidiAfterAuth=async(emailRaw,displayName)=>{
   let club=null;
   try{const c=await Sl(u);club=c&&c.club}catch(_){}
   if(!club){try{const d=localStorage.getItem("saidi_club_data_v13");club=d?JSON.parse(d):null}catch(_){}}
+  try{var __dsh=window.__saidiDeshnaFixDoc({club:club});if(__dsh&&__dsh.club!==undefined)club=__dsh.club;try{if(typeof Yn!=="undefined"&&Yn.current&&club)Yn.current.club=club}catch(_){}if(window.__saidiDeshnaDirty){setTimeout(function(){try{window.__saidiFlush&&window.__saidiFlush()}catch(_){}},2500);setTimeout(function(){try{window.__saidiFlush&&window.__saidiFlush()}catch(_){}},7000);}}catch(_){}
   try{wt(club||bt)}catch(_){}
   try{
     const grants=JSON.parse(localStorage.getItem("saidi_admin_user_grants_v1")||"{}");
@@ -6257,7 +6581,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=512,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=513,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
@@ -8975,6 +9299,7 @@ function generateSaidiGossip({ club, coach, player, rivalClub, category = null }
 
 </script>
 <script id="md-studio-js">
+<!-- SAIDI_PATCH:pred-wallet-v1 -->
 /* SAIDI_PATCH:challenge-rewards-v1 */
 /* =====================================================================
    مدرب الصعيد أونلاين — «استوديو توقعات الجولات» + «تحدي الـ٢٠ دقيقة المستحيلة»
@@ -8993,10 +9318,10 @@ function generateSaidiGossip({ club, coach, player, rivalClub, category = null }
   var MD_CFG = {
     build: "md-1.0.0",
     rewards: {
-      pick: 25000,          // توقع صح (1/X/2)
+      pick: 500,          // توقع صح (1/X/2)
       pickRep: 30,          // نقاط سمعة للتوقع الصح
-      exact: 50000,         // زيادة للنتيجة الدقيقة
-      perfect: 250000,      // ٥ من ٥
+      exact: 500,         // زيادة للنتيجة الدقيقة
+      perfect: 2000,      // ٥ من ٥
       perfectTitleDays: 7,  // مدة لقب «عراف الصعيد»
       /* تحدي الـ٢٠ دقيقة: الجايزة على قد الصعوبة — كلها في محفظة الكوتش (career.savings) */
       chalTiers: {
@@ -9880,7 +10205,7 @@ function generateSaidiGossip({ club, coach, player, rivalClub, category = null }
       if (rec.exact) line += " • نتايج دقيقة: " + arNum(rec.exact);
       h.push('<div class="md-card" style="text-align:center">');
       h.push('<div style="font-size:14px;font-weight:900;margin-bottom:4px">' + esc(line) + '</div>');
-      h.push('<div class="md-note">' + (rec.earned > 0 ? "اتقبضت في الخزنة: <b style='color:#4ade80'>" + money(rec.earned) + " ج</b>" : "الجولة دي ما جابتش مكافأة — الجاي أحسن يا كوتش.") + '</div>');
+      h.push('<div class="md-note">' + (rec.earned > 0 ? "اتقبضت في محفظتك: <b style='color:#4ade80'>" + money(rec.earned) + " ج</b>" : "الجولة دي ما جابتش مكافأة — الجاي أحسن يا كوتش.") + '</div>');
       if (rec.perfect) h.push('<div class="md-pill ok" style="display:inline-block">لقب «عراف الصعيد» اشتغل أسبوع</div>');
       h.push('</div>');
     } else {
@@ -9941,9 +10266,10 @@ function generateSaidiGossip({ club, coach, player, rivalClub, category = null }
       if (!item.hit) return;
       var earn = MD_CFG.rewards.pick + (item.exact ? MD_CFG.rewards.exact : 0);
       if (once("pick:" + r.id + ":" + item.mid)) return;
+      rec.earned = (Number(rec.earned) || 0) + earn;
       cloudAwardPick(r.id, item.mid, earn).then(function (fresh) {
         if (!fresh) return;
-        creditMoney(earn, "توقع صح — " + (r.roundLabel || ""));
+        creditWallet(earn, "توقع صح — " + (r.roundLabel || ""));
         creditRep(MD_CFG.rewards.pickRep, "توقع صح");
       });
     });
@@ -9956,7 +10282,8 @@ function generateSaidiGossip({ club, coach, player, rivalClub, category = null }
     cloudClaim(r.id, rec.earned, hit, exact, perfect).then(function (fresh) {
       if (!fresh) return;
       if (perfect) {
-        creditMoney(MD_CFG.rewards.perfect, "٥ من ٥ — " + (r.roundLabel || ""));
+        rec.earned = (Number(rec.earned) || 0) + MD_CFG.rewards.perfect;
+        creditWallet(MD_CFG.rewards.perfect, "٥ من ٥ — " + (r.roundLabel || ""));
         var dd = readData();
         dd.titleUntil = Date.now() + MD_CFG.rewards.perfectTitleDays * 864e5;
         saveData();
@@ -9969,6 +10296,71 @@ function generateSaidiGossip({ club, coach, player, rivalClub, category = null }
       }
       render();
     });
+  }
+
+  /* SAIDI_PATCH:pred-wallet-v1 — يحاسب الجولات المحفوظة اللي فاتت من غير ما تتقفل */
+  function settleSaved() {
+    var d = readData();
+    var picks = d.picks || {};
+    var sched = MDB.schedule() || [];
+    var byId = {};
+    for (var i = 0; i < sched.length; i++) {
+      var mm = sched[i];
+      if (!mm) continue;
+      try { byId[fixtureKey(mm)] = mm; } catch (e) {}
+    }
+    var touched = false;
+    Object.keys(picks).forEach(function (rid) {
+      var rec = picks[rid];
+      if (!rec || !rec.picks || rec.settled) return;
+      var ids = Object.keys(rec.picks);
+      if (!ids.length) return;
+      rec.awarded = rec.awarded || {};
+      var played = 0, hit = 0, exact = 0, prof = MDB.profile() || {};
+      ids.forEach(function (mid) {
+        var m = byId[mid];
+        var sc = m ? scoreNums(m) : null;
+        if (!m || !m.played || !sc) return;
+        played++;
+        var o = outcomeOf(sc);
+        var p = rec.picks[mid] || {};
+        var isHit = !!(p.p && p.p === o);
+        var isExact = !!(isHit && p.h !== "" && p.h != null && Number(p.h) === sc[0] && Number(p.a) === sc[1]);
+        if (isHit) hit++;
+        if (isExact) exact++;
+        if (rec.awarded[mid]) return;
+        rec.awarded[mid] = true;
+        if (!isHit) return;
+        if (once("pick:" + rid + ":" + mid)) return;
+        var earn = MD_CFG.rewards.pick + (isExact ? MD_CFG.rewards.exact : 0);
+        creditWallet(earn, "توقع صح — " + (rec.roundLabel || "جولة سابقة"));
+        creditRep(MD_CFG.rewards.pickRep, "توقع صح");
+        rec.earned = (Number(rec.earned) || 0) + earn;
+      });
+      rec.hit = hit; rec.exact = exact;
+      if (played >= ids.length) {
+        var perfect = hit === ids.length && ids.length >= MD_CFG.picksPerRound;
+        rec.settled = true; rec.perfect = perfect;
+        if (!once("settle:" + rid)) {
+          cloudClaim(rid, rec.earned, hit, exact, perfect);
+          if (perfect) {
+            creditWallet(MD_CFG.rewards.perfect, "٥ من ٥ — " + (rec.roundLabel || "جولة سابقة"));
+            rec.earned = (Number(rec.earned) || 0) + MD_CFG.rewards.perfect;
+            var dd = readData();
+            dd.titleUntil = Date.now() + MD_CFG.rewards.perfectTitleDays * 864e5;
+            saveData();
+            try {
+              pushNews(String(prof.name || "كوتش") + " بقى «عراف الصعيد»!",
+                "ضرب ٥ من ٥ في " + (rec.roundLabel || "جولة سابقة") + " وخد " + money(MD_CFG.rewards.perfect) + " ج ولقب عراف الصعيد أسبوع.", "استوديو التوقعات");
+            } catch (e) {}
+            try { refreshTitleChip(); } catch (e) {}
+          }
+        }
+      }
+      picks[rid] = rec; touched = true;
+    });
+    if (touched) { d.picks = picks; saveData(); }
+    return touched;
   }
 
   /* ------------------------------ ١٣) السيناريوهات الستة ------------------------------ */
@@ -10734,6 +11126,7 @@ function generateSaidiGossip({ club, coach, player, rivalClub, category = null }
         S.round = refreshRoundScores(S.round);
         cloudPushScores(S.round);
         settleIfDone();
+        try { settleSaved(); } catch (e) {}
         var sig = roundSig(S.round);
         var o = document.getElementById("md-overlay");
         if (sig !== lastSig) {
@@ -10746,9 +11139,11 @@ function generateSaidiGossip({ club, coach, player, rivalClub, category = null }
   }
 
   window.MDStudio = {
-    open: open, close: close, refresh: loadRound, state: S, cfg: MD_CFG,
+    open: open, close: close, refresh: loadRound, state: S, cfg: MD_CFG, settleSaved: settleSaved,
     scenarios: MD_SCENARIOS, _bridge: MDB, _derive: deriveRound, _judge: judge
   };
+
+  try { setTimeout(function () { try { settleSaved(); } catch (e) {} }, 3000); } catch (e) {}
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);
@@ -15958,6 +16353,55 @@ body:not(.sm-nav-open) .sm-nav-btn > .sa-chev{display:none!important}
   }
   setInterval(tick, 700);
   try { new MutationObserver(tick).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  tick();
+})();
+</script>
+<style id="saidi-team3-onegold-css">
+/* SAIDI-UI-TEAM3-ONE-GOLD-1 */
+.sa-firstmatch #saidi-online-cta{display:none!important}
+</style>
+<script id="saidi-team3-f3flow-js">
+/* SAIDI-UI-TEAM3-F3PLAY-FLOW-1 */
+(function () {
+  if (window.__saidiT3F3Flow) return; window.__saidiT3F3Flow = 1;
+
+  function place() {
+    var b = document.getElementById('saidi-f3-play');
+    if (!b) return;
+    var main = document.querySelector('.sm-main');
+    if (!main) return;
+    if (b.getAttribute('data-t3flow') !== '1') {
+      b.style.setProperty('position', 'static', 'important');
+      b.style.setProperty('top', 'auto', 'important');
+      b.style.setProperty('left', 'auto', 'important');
+      b.style.setProperty('right', 'auto', 'important');
+      b.style.setProperty('width', '100%', 'important');
+      b.style.setProperty('box-sizing', 'border-box', 'important');
+      b.style.setProperty('z-index', 'auto', 'important');
+      b.style.setProperty('margin', '8px 0 10px', 'important');
+      b.style.setProperty('box-shadow', '0 6px 18px rgba(0,0,0,.32)', 'important');
+      b.setAttribute('data-t3flow', '1');
+    }
+    if (b.parentNode !== main || main.firstChild !== b) {
+      try { main.insertBefore(b, main.firstChild); } catch (e) {}
+    }
+  }
+
+  /* SAIDI-UI-TEAM3-ONE-GOLD-1 - بانر ذهبي واحد بس في أعلى الديوان:
+     طول ما بانر «العب أول ماتش دلوقتي» ظاهر، شريط «العب مع صاحب — أونلاين» بيختفي.
+     أول ما اللاعب يخلص أول ماتش وبيختفي بانر أول ماتش، الشريط بيرجع زي ما كان. */
+  function oneGold() {
+    var root = document.documentElement;
+    if (document.getElementById('saidi-f3-play')) root.classList.add('sa-firstmatch');
+    else root.classList.remove('sa-firstmatch');
+  }
+
+  function tick() { place(); oneGold(); }
+
+  setInterval(tick, 600);
+  try { new MutationObserver(tick).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  document.addEventListener('DOMContentLoaded', tick);
+  window.addEventListener('load', tick);
   tick();
 })();
 </script>
