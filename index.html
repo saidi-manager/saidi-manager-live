@@ -1,7 +1,97 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <!-- saidi-reg-club-pick-v1 (build 504): explicit club pick at signup, no auto first match -->
-<head><script id="saidi-save-banner-514">
+<head>
+<script id="saidi-league-ns-515">
+/* ===== SAIDI-LEAGUE-NS-515 =====
+   مفاتيح الدوري/الكأس/الهدافين تبقى مربوطة بالحساب بدل ما تكون عامة على الجهاز.
+   الشيم بيحول كل قراءة/كتابة للمفتاح لنسخة <key>__<owner>، والترحيل مرة واحدة لكل حساب.
+   جلسة الضيف بتكتب على مفتاحها هي بس، ومستحيل تلمس مفتاح حساب. */
+(function () {
+  'use strict';
+  if (window.__SAIDI_LEAGUE_NS_515) return;
+  window.__SAIDI_LEAGUE_NS_515 = 'v1';
+
+  var KEYS = ['saidi_league_sched_v15', 'saidi_cup_sched_v14', 'saidi_top_scorers_v15',
+              'saidi_league_meta_v17', 'saidi_league_fixtures_v2', 'saidi_sim_done_v1'];
+  var MAP = {};
+  for (var i = 0; i < KEYS.length; i++) MAP[KEYS[i]] = 1;
+
+  var LS = window.localStorage;
+  var rawGet = LS.getItem.bind(LS), rawSet = LS.setItem.bind(LS), rawDel = LS.removeItem.bind(LS);
+
+  function txt(k) { try { return rawGet(k); } catch (e) { return null; } }
+  function j(k) { try { var v = txt(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+
+  function owner() {
+    var o = String(txt('saidi_state_owner_v1') || '').toLowerCase().trim();
+    if (o) return o;
+    try {
+      var u = JSON.parse(txt('saidi_curr_user_v13') || 'null');
+      if (u) return String(u.email || u.id || '').toLowerCase().trim();
+    } catch (e) {}
+    return '';
+  }
+  function isAccount(ow) { return !!ow && ow.indexOf('@') > 0; }
+  function nsKey(k, ow) { return k + '__' + ow; }
+
+  var STAT = { reads: 0, writes: 0, migrations: 0, lastOwner: '', note: '' };
+  window.__SAIDI_LEAGUE_NS_STAT = STAT;
+
+  /* الترحيل: مرة واحدة لكل حساب. بننسخ المفتاح العام بس لو الحالة المحلية نفس الحساب
+     (يعني البيانات دي اتكتبت للحساب ده)، ومش بنمسح المفتاح العام ومش بنلمس مفتاح حد تاني. */
+  var MIG = 'saidi_league_ns_migrated_v1';
+  function migrated() { var m = j(MIG); return (m && typeof m === 'object') ? m : {}; }
+  function migrate() {
+    var ow = owner();
+    if (!isAccount(ow)) return false;
+    var m = migrated();
+    if (m[ow]) return false;
+    var stateOwner = String(txt('saidi_state_owner_v1') || '').toLowerCase().trim();
+    if (stateOwner !== ow) return false;              /* بيانات مش متأكد إنها بتاعة الحساب */
+    var copied = 0;
+    for (var i = 0; i < KEYS.length; i++) {
+      var k = KEYS[i], g = txt(k), t = txt(nsKey(k, ow));
+      if (g && !t) { try { rawSet(nsKey(k, ow), g); copied++; } catch (e) {} }
+    }
+    m[ow] = { at: Date.now(), copied: copied };
+    try { rawSet(MIG, JSON.stringify(m)); } catch (e) {}
+    STAT.migrations++; STAT.note = 'migrated ' + copied + ' keys for ' + ow;
+    try { console.log('[saidi-ns] migrated ' + copied + ' league keys -> ' + ow); } catch (e) {}
+    return copied > 0;
+  }
+
+  LS.getItem = function (k) {
+    k = String(k);
+    if (MAP[k]) {
+      var ow = owner();
+      if (ow) { STAT.reads++; STAT.lastOwner = ow; return rawGet(nsKey(k, ow)); }
+    }
+    return rawGet(k);
+  };
+  LS.setItem = function (k, v) {
+    k = String(k);
+    if (MAP[k]) {
+      var ow = owner();
+      if (ow) { STAT.writes++; STAT.lastOwner = ow; return rawSet(nsKey(k, ow), v); }
+    }
+    return rawSet(k, v);
+  };
+  LS.removeItem = function (k) {
+    k = String(k);
+    if (MAP[k]) {
+      var ow = owner();
+      if (ow) return rawDel(nsKey(k, ow));
+    }
+    return rawDel(k);
+  };
+
+  migrate();
+  /* الترحيل ممكن يحتاج يعيد المحاولة بعد ما الحساب يتحمل */
+  var n = 0, iv = setInterval(function () { try { migrate(); } catch (e) {} if (++n > 120) clearInterval(iv); }, 500);
+  try { window.addEventListener('saidi:auth', function () { try { migrate(); } catch (e) {} }); } catch (e) {}
+})();
+</script><script id="saidi-save-banner-514">
 /* saidi-save-banner-514: ضمان إن اللاعب يشوف إن الحفظ واقف.
    التطبيق بيرسم بانر لما cloudState = error/stale، ومابيرسمش لما = paused (الحصة).
    وكمان مؤقت التطبيق نفسه (setInterval(checkSave)) مش بيتسجل لو hookBoot رمى
@@ -78,6 +168,117 @@
        - مفيش جلسة (زائر/ضيف) → كتابة نادي البذرة وصف الأدمن وهوية
          الأدمن بالبصمة بتتقفل.
      ============================================================ -->
+<script id="saidi-guest-state-515">
+/* ===== SAIDI-GUEST-STATE-515 (early, before the app reads localStorage) =====
+   تصحيح حالة الجهاز قبل ما التطبيق يقرأ الكاش:
+   1) متسجل خروج (saidi_signed_out_v1=1) ومعه حساب قديم في saidi_curr_user_v13
+      → الحساب القديم بيتشال، وإلا saidiRestoreDeviceAccount بيرجّعه والتطبيق
+        بيدخل بحساب من غير جلسة فايربيز.
+   2) ضيف بدأ (saidi_local_only_v1=1) لكن الحساب القديم غلب الكاش
+      → لو الستامب بتاع الضيف: نرجّع حساب الضيف،
+        ولو الحساب القديم هو المسيطر: نرجّع شاشة الدخول.
+   مفيش مسح لنادي اللاعب: النادي محفوظ لكل حساب في saidi_clubs_by_acct_v1. */
+(function () {
+  'use strict';
+  try {
+    var K_USER = 'saidi_curr_user_v13', K_OWNER = 'saidi_state_owner_v1', K_LOCAL = 'saidi_local_only_v1',
+        K_SIGNED = 'saidi_signed_out_v1', K_STAMP = 'saidi_acct_stamp_v1';
+    var L = window.localStorage;
+    function g(k) { try { return L.getItem(k); } catch (e) { return null; } }
+    function d(k) { try { L.removeItem(k); } catch (e) {} }
+    function s(k, v) { try { L.setItem(k, v); } catch (e) {} }
+    function j(k) { try { var v = g(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+    function idOf(u) { return u ? (String(u.email || '').toLowerCase().trim() || String(u.id || '').toLowerCase()) : ''; }
+    function real(u) { return !!(u && u.email && String(u.email).indexOf('@') > 0 && !u.localOnly); }
+
+    var u = j(K_USER), owner = String(g(K_OWNER) || ''), ownerLocal = !!owner && owner.indexOf('@') < 0;
+
+    if (g(K_SIGNED) === '1') {
+      if (real(u)) {
+        d(K_USER);
+        var st = j(K_STAMP);
+        if (st && String(st.who || '').toLowerCase() === idOf(u)) d(K_STAMP);
+        if (String(g(K_OWNER) || '').toLowerCase() === idOf(u)) d(K_OWNER);
+      }
+      return;
+    }
+    if (g(K_LOCAL) !== '1') return;
+    if (u && !u.email) return;
+    if (ownerLocal && u) {
+      s(K_USER, JSON.stringify({
+        id: owner, name: u.name || 'المعلم', email: '', pass: '', governorate: u.governorate || '',
+        youthCenter: u.youthCenter || 'بدون نادي', avatar: u.avatar || '', banned: false, role: 'coach',
+        registeredAt: u.registeredAt || '', localOnly: true
+      }));
+      var st2 = j(K_STAMP);
+      if (!st2 || String(st2.who || '').toLowerCase() !== owner.toLowerCase()) s(K_STAMP, JSON.stringify({ who: owner, tab: 'guest515', ts: Date.now() }));
+      return;
+    }
+    d(K_USER); d(K_STAMP); d(K_OWNER); s(K_SIGNED, '1');
+  } catch (e) {}
+})();
+</script>
+<script id="saidi-draw-gate-515">
+/* ===== SAIDI-DRAW-GATE-515 =====
+   شاشة التحميل بترسم فورًا، والبوابة بتمنع رسم الكارير بس لحد ما قراءة الحفظ تتحسم.
+   أقصى انتظار ٣ ثواني، وبعدها بيكمل بالحالة المحلية مع البانر. مفيش رسم كارير قبل قراءة ناجحة. */
+(function () {
+  'use strict';
+  if (window.__SAIDI_GATE_515) return;
+  window.__SAIDI_GATE_515 = 'v1';
+  var T0 = Date.now(), TIMEOUT = 3000, done = false;
+  var STAT = { t0: T0, releasedAt: 0, why: '', waited: 0 };
+  window.__SAIDI_GATE_STAT = STAT;
+
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function hasIdentity() {
+    if (ls('saidi_local_only_v1') === '1') return true;
+    try { var u = JSON.parse(ls('saidi_curr_user_v13') || 'null'); return !!(u && (u.email || u.id)); } catch (e) { return false; }
+  }
+  function style() {
+    var st = document.createElement('style');
+    st.id = 'saidi-gate-style-515';
+    st.textContent =
+      'html.saidi-gate-515 #root{opacity:0 !important}' +
+      '#saidi-gate-515{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;' +
+      'flex-direction:column;gap:16px;background:#0b1220;color:#e8eefc;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}' +
+      '#saidi-gate-515 .sp{width:36px;height:36px;border-radius:50%;border:3px solid rgba(255,255,255,.16);border-top-color:#22c55e;' +
+      'animation:saidiSpin515 .8s linear infinite}' +
+      '#saidi-gate-515 .tx{font-size:15px;font-weight:700;letter-spacing:.2px;opacity:.92}' +
+      '@keyframes saidiSpin515{to{transform:rotate(360deg)}}';
+    try { (document.head || document.documentElement).appendChild(st); } catch (e) {}
+  }
+  var ov = null;
+  function overlay() {
+    if (ov) return;
+    try {
+      ov = document.createElement('div');
+      ov.id = 'saidi-gate-515';
+      ov.innerHTML = '<div class="sp"></div><div class="tx">بنجهز بياناتك...</div>';
+      (document.body || document.documentElement).appendChild(ov);
+    } catch (e) {}
+  }
+  function release(why) {
+    if (done) return;
+    done = true;
+    STAT.releasedAt = Date.now(); STAT.why = why; STAT.waited = STAT.releasedAt - T0;
+    try { document.documentElement.classList.remove('saidi-gate-515'); } catch (e) {}
+    try { if (ov && ov.parentNode) ov.parentNode.removeChild(ov); } catch (e) {}
+    try { console.log('[saidi-gate] released (' + why + ') after ' + STAT.waited + 'ms'); } catch (e) {}
+  }
+
+  style();
+  if (!hasIdentity()) { release('no-identity'); return; }
+  try { document.documentElement.classList.add('saidi-gate-515'); } catch (e) {}
+  if (document.body) overlay(); else document.addEventListener('DOMContentLoaded', overlay);
+
+  var iv = setInterval(function () {
+    var g = window.__SAIDI_WRITE_GUARD;
+    if (g && (g.readOk || g.failedAt)) { clearInterval(iv); release(g.readOk ? 'read-ok' : 'read-failed'); }
+  }, 100);
+  setTimeout(function () { clearInterval(iv); release('timeout'); }, TIMEOUT);
+})();
+</script>
 <script id="saidi-account-guard-v1">
 (function () {
   'use strict';
@@ -6653,7 +6854,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=514,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=515,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
@@ -15631,6 +15832,309 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 
 </script>
+<script id="saidi-guest-go-515">
+/* ===== SAIDI-GUEST-GO-515 =====
+   العطل (514): بعد تسجيل الخروج، saidi_curr_user_v13 بيفضل فيه الحساب القديم.
+   زرار «العب كضيف» بينادي __saidiGoLocal (بيبدأ الضيف وبيحط ستامب local_…)
+   وبعدها بيستنى وجود saidi_curr_user_v13 — الموجود أصلًا من الحساب القديم —
+   فبيعمل reload فورًا قبل ما حساب الضيف يتكتب.
+   النتيجة: اللعبة بتقوم بالحساب القديم من غير جلسة فايربيز (بانر الحفظ + حساب مش
+   مسجل)، والستامب بيقول local_… والهوية الحالية إيميل → saidiMarkStaleIfForeign
+   بيعمل reload مع كل لمسة (طلع ودخل ومش قادر يتحكم).
+   الإصلاح: امسح الحساب القديم قبل ما الضيف يبدأ، واكتب حساب الضيف لو التطبيق
+   مالحقش، وخلّي الستامب متطابق مع هوية الضيف. */
+(function () {
+  'use strict';
+  if (window.__SAIDI_GUEST_GO_515) return;
+  window.__SAIDI_GUEST_GO_515 = 'v1';
+  var K_USER = 'saidi_curr_user_v13', K_OWNER = 'saidi_state_owner_v1', K_LOCAL = 'saidi_local_only_v1',
+      K_STAMP = 'saidi_acct_stamp_v1', K_SIGNED = 'saidi_signed_out_v1';
+  function g(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function d(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function s(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function j(k) { try { var v = g(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function idOf(u) { return u ? (String(u.email || '').toLowerCase().trim() || String(u.id || '').toLowerCase()) : ''; }
+
+  function backupAccountState(u) {
+    try {
+      var snap = { who: idOf(u), at: Date.now() };
+      var keys = ['saidi_club_data_v13', 'saidi_career_v1', 'saidi_league_meta_v17', 'saidi_league_sched_v15', 'saidi_cup_sched_v14', 'saidi_played_match_v1'];
+      for (var i = 0; i < keys.length; i++) { var v = g(keys[i]); if (v != null) snap[keys[i]] = v; }
+      s('saidi_guest_backup_v1', JSON.stringify(snap));
+    } catch (e) {}
+  }
+
+  function dropCachedAccount() {
+    try { if (window.fbAuth && window.fbAuth.currentUser) return; } catch (e) {}
+    var u = j(K_USER);
+    if (!u || u.localOnly) return;
+    backupAccountState(u);
+    d(K_USER);
+    var st = j(K_STAMP);
+    if (st && String(st.who || '').toLowerCase() === idOf(u)) d(K_STAMP);
+    if (String(g(K_OWNER) || '').toLowerCase() === idOf(u)) d(K_OWNER);
+  }
+
+  function wrap(fn) {
+    if (typeof fn !== 'function' || fn.__saidiGuestGo) return fn;
+    var w = function () {
+      try { dropCachedAccount(); } catch (e) {}
+      var out = fn.apply(this, arguments);
+      /* لو التطبيق مالحقش يكتب حساب الضيف في ثانية، بنكتبه إحنا قبل الـreload */
+      setTimeout(function () {
+        try {
+          if (g(K_USER) || g(K_LOCAL) !== '1') return;
+          var oid = String(g(K_OWNER) || '');
+          if (!oid || oid.indexOf('@') > -1) return;
+          s(K_USER, JSON.stringify({
+            id: oid, name: 'المعلم', email: '', pass: '',
+            governorate: String(g('saidi_pick_gov_v1') || ''),
+            youthCenter: String(g('saidi_pick_club_v1') || 'بدون نادي'),
+            avatar: '', banned: false, role: 'coach',
+            registeredAt: new Date().toLocaleDateString('ar-EG'), localOnly: true
+          }));
+        } catch (e) {}
+      }, 900);
+      return out;
+    };
+    w.__saidiGuestGo = 1;
+    return w;
+  }
+
+  var cur = wrap(window.__saidiGoLocal);
+  try {
+    Object.defineProperty(window, '__saidiGoLocal', {
+      configurable: true, enumerable: true,
+      get: function () { return cur; },
+      set: function (v) { cur = wrap(v); }
+    });
+  } catch (e) {
+    try { window.__saidiGoLocal = cur; } catch (e2) {}
+  }
+
+  /* الضيف مش حساب مشترك: لو الستامب اختلف عن هويته لأي سبب، ظبّطه بدل ما يعمل reload */
+  setInterval(function () {
+    try {
+      var own = String(g(K_OWNER) || '').toLowerCase();
+      var guestish = g(K_LOCAL) === '1' || (!!own && own.indexOf('@') < 0);
+      if (!guestish) return;
+      var me = String(window.__saidiMe || '').toLowerCase();
+      if (!me) return;
+      var st = j(K_STAMP);
+      if (st && String(st.who || '').toLowerCase() === me) return;
+      s(K_STAMP, JSON.stringify({ who: me, tab: 'guest515', ts: Date.now() }));
+    } catch (e) {}
+  }, 700);
+})();
+</script>
+<script id="saidi-write-guard-515">
+/* ===== SAIDI-WRITE-GUARD-515 =====
+   حارس كتابة على career_saves. الهدف: مفيش كتابة من حالة محلية مش موثوقة.
+   الكتابة مسموحة بس لو التلاتة متحققين:
+   ١) فيه مستخدم مسجّل فعليًا (fbAuth.currentUser.email).
+   ٢) الهوية المحلية (saidi_state_owner_v1 أو حساب saidi_curr_user_v13) = نفس الحساب.
+   ٣) فيه قراءة سحابية ناجحة لمستند career_saves في نفس الجلسة (نجحت = الوعد اتحل،
+      سواء المستند موجود أو لأ). أي فشل/لغي/توقيت = مفيش كتابة.
+   وكمان: لو الحالة المحلية ضيف (saidi_local_only_v1=1) أو مالكها مش الحساب،
+   بنصفّر saidi_career_seen_ms_v1 عشان السحابة تكسب دايمًا عند التحميل.
+   مفيش أي لمس لبيانات اللاعب: الحارس بيمنع الكتابة ويسيب القراءة زي ما هي. */
+(function () {
+  'use strict';
+  if (window.__SAIDI_WRITE_GUARD_515) return;
+  window.__SAIDI_WRITE_GUARD_515 = 'v1';
+
+  var K_USER = 'saidi_curr_user_v13', K_OWNER = 'saidi_state_owner_v1',
+      K_LOCAL = 'saidi_local_only_v1', K_SEEN = 'saidi_career_seen_ms_v1';
+  var G = { readOk: false, readAt: 0, readUser: '', pending: 0, failedAt: 0,
+            blocked: 0, lastBlock: null, cloudPlayed: 0, cloudSavedAt: 0, localAhead: false };
+  window.__SAIDI_WRITE_GUARD = G;
+
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function ss(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function curEmail() { try { var u = window.fbAuth && window.fbAuth.currentUser; return (u && u.email) ? String(u.email).toLowerCase().trim() : ''; } catch (e) { return ''; } }
+  function ownerId() {
+    var o = String(ls(K_OWNER) || '').toLowerCase().trim();
+    if (o) return o;
+    try { var u = JSON.parse(ls(K_USER) || 'null'); return u ? String(u.email || u.id || '').toLowerCase().trim() : ''; } catch (e) { return ''; }
+  }
+  function localOnly() { return ls(K_LOCAL) === '1'; }
+  function isCareer(p) { return String(p || '').indexOf('career_saves/') === 0; }
+
+  /* عدد الماتشات الملعوبة = أي ماتش ليه سكور حقيقي (مش "- vs -") */
+  function playedOf(obj) {
+    var n = 0;
+    function count(arr) {
+      if (!Array.isArray(arr)) return;
+      for (var i = 0; i < arr.length; i++) {
+        var m = arr[i]; if (!m) continue;
+        var sc = String(m.score == null ? '' : m.score).trim();
+        if (sc && sc !== '- vs -' && sc !== '') n++;
+      }
+    }
+    try { if (obj) { count(obj.leagueSchedule); count(obj.cupMatches); } } catch (e) {}
+    return n;
+  }
+  function localPlayed() {
+    var n = 0;
+    try { n += playedOf({ leagueSchedule: JSON.parse(ls('saidi_league_sched_v15') || '[]') }); } catch (e) {}
+    try { n += playedOf({ cupMatches: JSON.parse(ls('saidi_cup_sched_v14') || '[]') }); } catch (e) {}
+    return n;
+  }
+
+  function reason() {
+    var em = curEmail();
+    if (!em) return 'no-session';
+    if (localOnly()) return 'local-only';
+    var ow = ownerId();
+    if (!ow) return 'no-owner';
+    if (ow !== em) return 'owner-mismatch';
+    if (!G.readOk || G.readUser !== em) return (G.pending && (Date.now() - G.pending) < 30000) ? 'read-pending' : 'no-cloud-read';
+    return '';
+  }
+  function allow() { return reason() === ''; }
+
+  function markRead(em) {
+    if (!em) return;
+    G.readOk = true; G.readAt = Date.now(); G.readUser = em; G.pending = 0;
+  }
+  function markPending() { G.pending = Date.now(); }
+
+  function hookReads(F) {
+    var DR = F.DocumentReference && F.DocumentReference.prototype;
+    if (!DR) return false;
+    if (DR.get && !DR.__saidiGuardRead) {
+      var og = DR.get;
+      DR.get = function () {
+        var path = String(this && this.path || '');
+        var p = og.apply(this, arguments);
+        if (isCareer(path) && p && typeof p.then === 'function') {
+          markPending();
+          try {
+            p.then(function (snap) {
+              try {
+                var d = null, ex = false;
+                try { ex = !!(snap && snap.exists); d = ex && snap.data ? snap.data() : null; } catch (e2) {}
+                G.cloudPlayed = d ? playedOf(d) : 0;
+                G.cloudSavedAt = d ? (Number(d.savedAtMs) || 0) : 0;
+                /* قاعدة الدمج: ممنوع صفر تقدم يكتب فوق تقدم.
+                   المحلي يكسب لو جولاته أكتر بوضوح، ويتكتب لفوق. */
+                var lp = localPlayed();
+                if (lp > 0 && lp > G.cloudPlayed) {
+                  G.localAhead = true;
+                  try { ss(K_SEEN, String(G.cloudSavedAt || 0)); } catch (e3) {}
+                  try { console.warn('[saidi-guard] local ahead (' + lp + ' > ' + G.cloudPlayed + '): cloud will not win'); } catch (e3) {}
+                }
+              } catch (e2) {}
+              markRead(curEmail());
+            }, function () { G.pending = 0; G.failedAt = Date.now(); });
+          } catch (e) {}
+        }
+        return p;
+      };
+      DR.__saidiGuardRead = 1;
+    }
+    if (DR.onSnapshot && !DR.__saidiGuardSnap) {
+      var os = DR.onSnapshot;
+      DR.onSnapshot = function () {
+        var path = String(this && this.path || '');
+        var args = Array.prototype.slice.call(arguments);
+        if (isCareer(path)) {
+          markPending();
+          if (typeof args[0] === 'function') {
+            var cb = args[0];
+            args[0] = function () {
+              try { markRead(curEmail()); } catch (e) {}
+              return cb.apply(this, arguments);
+            };
+          }
+        }
+        return os.apply(this, args);
+      };
+      DR.__saidiGuardSnap = 1;
+    }
+    return true;
+  }
+
+  function block(path, data) {
+    var why = reason();
+    if (!why && data && G.cloudPlayed > 0) {
+      var pp = playedOf(data);
+      if (pp === 0) why = 'zero-over-progress';
+    }
+    if (!why) return false;
+    G.blocked++; G.lastBlock = { why: why, at: Date.now(), path: String(path || '') };
+    try { console.warn('[saidi-guard] career_saves write blocked (' + why + ')'); } catch (e) {}
+    return true;
+  }
+
+  function hookWrites(F) {
+    var TR = F.Transaction && F.Transaction.prototype;
+    if (TR && TR.set && !TR.__saidiGuardWrite) {
+      var ts = TR.set;
+      TR.set = function (ref, data) {
+        if (isCareer(ref && ref.path) && block(ref.path, data)) throw new Error('saidi-guard:' + G.lastBlock.why);
+        return ts.apply(this, arguments);
+      };
+      TR.__saidiGuardWrite = 1;
+    }
+    var DR = F.DocumentReference && F.DocumentReference.prototype;
+    if (DR && DR.set && !DR.__saidiGuardWrite) {
+      var ds = DR.set;
+      DR.set = function (data) {
+        if (isCareer(this && this.path) && block(this.path, data)) return Promise.reject(new Error('saidi-guard:' + G.lastBlock.why));
+        return ds.apply(this, arguments);
+      };
+      DR.__saidiGuardWrite = 1;
+    }
+  }
+
+  function forceCloudWins() {
+    try {
+      var em = curEmail(), ow = ownerId();
+      if (localOnly()) { ss(K_SEEN, '0'); return true; }
+      if (em && ow && ow !== em) { ss(K_SEEN, '0'); return true; }
+    } catch (e) {}
+    return false;
+  }
+
+  function watchAuth() {
+    try {
+      var a = window.fbAuth;
+      if (!a || typeof a.onAuthStateChanged !== 'function' || a.__saidiGuardAuth) return false;
+      a.__saidiGuardAuth = 1;
+      a.onAuthStateChanged(function (u) {
+        G.readOk = false; G.readAt = 0; G.readUser = ''; G.pending = 0;
+        G.failedAt = 0; G.cloudPlayed = 0; G.cloudSavedAt = 0; G.localAhead = false;
+        try { if (u && u.email) forceCloudWins(); } catch (e) {}
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  forceCloudWins();
+
+  function install() {
+    var F = null; try { F = window.firebase && window.firebase.firestore; } catch (e) {}
+    if (!F) return false;
+    var a = hookReads(F), b = hookWrites(F);
+    return !!(a && b);
+  }
+  install(); watchAuth();
+  var n = 0, iv = setInterval(function () {
+    try { var ok = install() && watchAuth(); if (ok || ++n > 240) { forceCloudWins(); clearInterval(iv); } } catch (e) {}
+  }, 500);
+  try { document.addEventListener('DOMContentLoaded', function () { install(); watchAuth(); forceCloudWins(); }); } catch (e) {}
+
+  window.__SAIDI_WRITE_GUARD_STAT = function () {
+    return { readOk: G.readOk, readUser: G.readUser, pending: G.pending, failedAt: G.failedAt,
+      cloudPlayed: G.cloudPlayed, localPlayed: localPlayed(), localAhead: G.localAhead, owner: ownerId(), email: curEmail(), localOnly: localOnly(),
+      blocked: G.blocked, last: G.lastBlock, allow: allow(), why: reason() };
+  };
+})();
+</script>
+<style id="saidi-end-strip-1">/* SAIDI-END-STRIP-1 */
+body:has(#saidi-end-layer) #saidi-ev-strip{display:none !important}
+</style>
 </body>
 <script>/* SA-UI-GUARD-CL2-CL3 */
 (function(){
