@@ -975,8 +975,8 @@ jobs:
           grep -o 'window.__saidiVersionFile=' site/version.js || true
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 2491123
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "b0f574a3ac67645a4d36de465c3fdedf"
+          test "$(stat -c%s site/index.html)" -eq 2524831
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "a85021a635b5f5702ecf86093bf2ff07"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 897
@@ -1035,7 +1035,7 @@ jobs:
           stat -c%s site/version.json
           md5sum site/version.json
           test "$(stat -c%s site/version.json)" -eq 164
-          test "$(md5sum site/version.json | cut -d' ' -f1)" = "0f0ca9b35a45e4bde31002a229dc9db6"
+          test "$(md5sum site/version.json | cut -d' ' -f1)" = "113505f7f57b8f648cd51f08ec0cebad"
           FILE=$(python3 -c "import json;print(json.load(open('site/version.json'))['file'])")
           test -f "site/$FILE"
       - uses: actions/configure-pages@v5
