@@ -7444,7 +7444,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=541,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=542,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
@@ -20368,4 +20368,1034 @@ body:not(.sm-nav-open) .sm-nav-btn > .sa-chev{display:none!important}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+</script>
+
+<style id="saidi-q4-css">
+/* SAIDI_PATCH:quick4-v1 — ستايل الأربع شاشات + كروت الدرج */
+#q4-cards{margin:8px 0 2px}
+#q4-cards .hd{font-size:11.5px;font-weight:900;color:#e8c66a;opacity:.9;margin:10px 2px 4px}
+#q4-cards .q4c{display:flex;align-items:center;gap:10px;margin:8px 0;padding:12px;border-radius:16px;border:1px solid rgba(232,198,106,.5);background:linear-gradient(160deg,#1d5a38,#0f3322);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#q4-cards .q4c:active{transform:scale(.995)}
+#q4-cards .ic{width:38px;height:38px;flex:0 0 auto;border-radius:12px;background:rgba(232,198,106,.15);display:flex;align-items:center;justify-content:center;font-size:19px}
+#q4-cards .tx{flex:1;min-width:0}
+#q4-cards .n{font-size:13.5px;font-weight:900;color:#f7f3e7}
+#q4-cards .s{font-size:10.5px;color:#a9c4b2;margin-top:2px;line-height:1.6}
+#q4-cards .go{font-size:11px;font-weight:900;color:#e8c66a;white-space:nowrap}
+
+#q4-ov{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;background:linear-gradient(180deg,#071a12,#0a2418 40%,#071a12);color:#f7f3e7;direction:rtl;font-family:inherit;overflow:hidden}
+#q4-ov.on{display:flex}
+#q4-ov *{box-sizing:border-box}
+#q4-ov .q4-hd{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;border-bottom:1px solid rgba(232,198,106,.28);background:rgba(6,22,15,.94)}
+#q4-ov .q4-ti{flex:1;min-width:0}
+#q4-ov .q4-ti b{display:block;font-size:16px;font-weight:900;color:#e8c66a;line-height:1.3}
+#q4-ov .q4-ti span{display:block;font-size:10.5px;color:#a9c4b2;margin-top:3px;line-height:1.5}
+#q4-ov .q4-x{width:38px;height:38px;flex:0 0 auto;border-radius:12px;border:1px solid rgba(232,198,106,.45);background:rgba(232,198,106,.1);color:#e8c66a;font-size:18px;font-weight:900;line-height:1;font-family:inherit;cursor:pointer}
+#q4-ov .q4-bd{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px calc(28px + env(safe-area-inset-bottom,0px))}
+
+#q4-ov .q4-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+#q4-ov .q4-kpi{border:1px solid rgba(232,198,106,.3);background:rgba(10,36,24,.75);border-radius:14px;padding:9px 8px;text-align:center}
+#q4-ov .q4-kpi i{display:block;font-style:normal;font-size:9.5px;color:#9fb8a7;font-weight:700}
+#q4-ov .q4-kpi b{display:block;font-size:14.5px;font-weight:900;color:#e8c66a;margin-top:3px;font-variant-numeric:tabular-nums}
+
+#q4-ov .q4-tabbar{display:flex;gap:6px;margin-bottom:12px;background:rgba(10,36,24,.6);border:1px solid rgba(232,198,106,.22);border-radius:14px;padding:4px}
+#q4-ov .q4-tab{flex:1;padding:9px 6px;border:0;border-radius:11px;background:transparent;color:#a9c4b2;font-family:inherit;font-size:11.5px;font-weight:900;cursor:pointer}
+#q4-ov .q4-tab.on{background:rgba(232,198,106,.18);color:#f7e9b8;box-shadow:inset 0 0 0 1px rgba(232,198,106,.55)}
+
+#q4-ov .q4-sec{font-size:11.5px;font-weight:900;color:#e8c66a;opacity:.9;margin:14px 2px 6px}
+#q4-ov .q4-item{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:15px;border:1px solid rgba(232,198,106,.32);background:linear-gradient(160deg,rgba(29,90,56,.85),rgba(12,45,30,.9));margin-bottom:8px}
+#q4-ov .q4-item .tx{flex:1;min-width:0}
+#q4-ov .q4-item .n{font-size:13px;font-weight:900;color:#f7f3e7;line-height:1.35}
+#q4-ov .q4-item .s{font-size:10.5px;color:#a9c4b2;margin-top:3px;line-height:1.65}
+#q4-ov .q4-item .pr{font-size:11.5px;font-weight:900;color:#f0dca4;margin-top:5px;font-variant-numeric:tabular-nums}
+#q4-ov .q4-item .pr.locked{color:#f0a6a6}
+#q4-ov .q4-btn{flex:0 0 auto;min-width:82px;padding:10px 12px;border-radius:12px;border:1px solid #b8912f;background:linear-gradient(180deg,#f7dd8e,#e8c66a);color:#0a2418;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer}
+#q4-ov .q4-btn:active{transform:scale(.98)}
+#q4-ov .q4-btn[disabled]{opacity:.45;filter:grayscale(.4)}
+#q4-ov .q4-btn.alt{background:linear-gradient(180deg,#1f6b45,#144a30);color:#f7f3e7;border-color:rgba(232,198,106,.5)}
+#q4-ov .q4-btn.wide{width:100%;min-width:0;padding:12px;font-size:13px}
+#q4-ov .q4-btn.ghost{background:rgba(232,198,106,.08);color:#e8c66a;border-color:rgba(232,198,106,.4)}
+
+#q4-ov .q4-note{font-size:10.5px;line-height:1.85;color:#9fb8a7;margin:8px 2px 0}
+#q4-ov .q4-warn{border:1px solid rgba(240,166,110,.55);background:rgba(120,60,20,.28);border-radius:14px;padding:10px 12px;font-size:10.5px;line-height:1.85;color:#f7dcc0;margin:10px 0}
+#q4-ov .q4-ok{border:1px solid rgba(120,220,160,.45);background:rgba(20,80,50,.35);border-radius:14px;padding:10px 12px;font-size:10.5px;line-height:1.85;color:#d6f2e2;margin:10px 0}
+#q4-ov .q4-inp{width:100%;padding:12px;border-radius:13px;border:1px solid rgba(232,198,106,.45);background:rgba(4,16,11,.85);color:#f7f3e7;font-family:inherit;font-size:13px;font-weight:700;margin-bottom:8px}
+#q4-ov .q4-inp::placeholder{color:#7f9b83}
+#q4-ov .q4-row2{display:flex;gap:8px;margin-bottom:8px}
+#q4-ov .q4-row2 .q4-btn{flex:1;min-width:0}
+
+#q4-ov .q4-tbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:4px}
+#q4-ov .q4-tbl th{font-size:9.5px;color:#9fb8a7;font-weight:900;text-align:right;padding:6px 4px;border-bottom:1px solid rgba(232,198,106,.3)}
+#q4-ov .q4-tbl td{padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.07);color:#dbe9de;font-variant-numeric:tabular-nums}
+#q4-ov .q4-tbl tr.me td{background:rgba(232,198,106,.13);color:#f7e9b8;font-weight:900}
+#q4-ov .q4-tbl td.nm{font-weight:800;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#q4-ov .q4-tbl td.rk{width:26px;color:#e8c66a;font-weight:900}
+#q4-ov .q4-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:19px;font-weight:900;letter-spacing:2px;color:#0a2418;background:linear-gradient(180deg,#f7dd8e,#e8c66a);border-radius:12px;padding:10px;text-align:center;direction:ltr}
+#q4-ov .q4-empty{text-align:center;color:#9fb8a7;font-size:11.5px;line-height:1.9;padding:18px 8px}
+
+</style>
+<script id="saidi-quick4">
+/* SAIDI_PATCH:quick4-v1
+   الأربع شاشات: متجر النادي · لوحة الشرف · دوريات الكوتشين · الحساب السحابي
+   بلوك مستقل بالكامل: مفيش أي تعديل على كود اللعبة، ولا قراءة/كتابة على Firestore.
+   بيتحقن ككروت في درج «المزيد» (باقي الأقسام) جنب كارت عجلة الحظ. */
+(function () {
+  if (window.__saidiQuick4) return;
+  window.__saidiQuick4 = 'quick4-v1';
+
+  /* ============================ أدوات ============================ */
+  function h(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function q(s) { try { return document.querySelector(s); } catch (e) { return null; } }
+  function toast(m) { try { if (window.__saidiToast) window.__saidiToast('تحرك بسرعة', m); else console.log('[q4] ' + m); } catch (e) {} }
+  function N(x) { x = Math.round(Number(x) || 0); try { return x.toLocaleString('en-US'); } catch (e) { return String(x); } }
+  function nowMs() { try { return saidiNow(); } catch (e) { return Date.now(); } }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  /* هوية الحساب: نفس اللي اللعبة بتستخدمه (مالك الحالة → حساب النادي → مستند السحابة) */
+  function acct() {
+    try { var o = localStorage.getItem('saidi_state_owner_v1'); if (o) return String(o).toLowerCase(); } catch (e) {}
+    try { if (window.saidiClubAcctWho) { var w = window.saidiClubAcctWho(null); if (w) return String(w).toLowerCase(); } } catch (e) {}
+    try { var u = lsObj('saidi_curr_user_v13'); if (u && (u.email || u.id)) return String(u.email || u.id).toLowerCase(); } catch (e) {}
+    try { var e = window.saidiMyDocId && window.saidiMyDocId(); if (e) return String(e).toLowerCase(); } catch (e) {}
+    return 'local';
+  }
+  function lsObj(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  /* الكارير: حالة اللعبة الأول، ولو لسه ما اتهيّأتش نقرا من حفظ الجهاز */
+  function career() {
+    try {
+      var c = window.__saidiState && window.__saidiState.current && window.__saidiState.current.career;
+      if (c && typeof c === 'object' && Object.keys(c).length) return c;
+    } catch (e) {}
+    var l = lsObj('saidi_career_v1');
+    return (l && typeof l === 'object') ? l : {};
+  }
+  /* النادي: من حالة اللعبة، ولو مش محمّل نقرا من حفظ الجهاز (قراءة بس — الكتابة بتمر على اللعبة) */
+  function readClub() {
+    var c = null;
+    try { if (window.__saidiSetClub) window.__saidiSetClub(function (x) { c = x; return x; }); } catch (e) {}
+    if (c && Array.isArray(c.squad) && c.squad.length) return c;
+    var l = lsObj('saidi_club_data_v13');
+    if (l && Array.isArray(l.squad)) return l;
+    return c || l || null;
+  }
+  function wallet() { return Math.round(Number(career().savings) || 0); }
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function stamp(t) {
+    try { var d = new Date(Number(t) || 0); if (!t) return '—'; return d.getDate() + '/' + (d.getMonth() + 1) + ' · ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); } catch (e) { return '—'; }
+  }
+  function ago(t) {
+    var ms = nowMs() - Number(t || 0); if (!t || ms < 0) return '—';
+    if (ms < 60000) return 'دلوقتي';
+    if (ms < 3600000) return Math.round(ms / 60000) + ' دقيقة';
+    if (ms < 86400000) return Math.round(ms / 3600000) + ' ساعة';
+    return Math.round(ms / 86400000) + ' يوم';
+  }
+  function hhmm(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + pad2(s % 60); }
+
+  /* ============================ اللاعب والفريق ============================ */
+  function susp(p) {
+    try {
+      var r = String((p && p.injuryReason) || '');
+      return /إيقاف|ايقاف|كارت أحمر|كرت أحمر/.test(r) || Number(p && p.suspendedMatches) > 0 || (p && p.suspended === true);
+    } catch (e) { return false; }
+  }
+  function injured(p) { return !!p && Number(p.injuryMatches) > 0 && !susp(p); }
+
+  function squadList() { var c = readClub(); return c && Array.isArray(c.squad) ? c.squad : []; }
+
+  /* بيرجّع {fit, inj, msg} — 'fit85' | 'full' | 'one' */
+  function recover(mode) {
+    var out = { fit: 0, inj: 0, msg: '' };
+    var target = mode === 'full' ? 100 : 85;
+    try {
+      if (!window.__saidiSetClub) { out.msg = 'مش قادر أوصل للفريق دلوقتي.'; return out; }
+      window.__saidiSetClub(function (c) {
+        if (!c || !Array.isArray(c.squad)) { out.msg = 'مفيش فريق محمّل.'; return c; }
+        var sq = c.squad, i, p, o, mod, ch = false, ns = [];
+        if (mode === 'one') {
+          var cand = sq.filter(injured).sort(function (a, b) { return Number(b.injuryMatches) - Number(a.injuryMatches); });
+          if (!cand.length) { out.msg = 'مفيش إصابات تستاهل شفاء دلوقتي.'; return c; }
+          var id = cand[0].id, idx = -1;
+          for (i = 0; i < sq.length; i++) { if (sq[i] && sq[i].id === id) { idx = i; break; } }
+          if (idx < 0) { out.msg = 'مش لاقي اللاعب في القايمة.'; return c; }
+          ns = sq.slice();
+          ns[idx] = Object.assign({}, ns[idx], { injuryMatches: 0, injuryReason: '' });
+          out.inj = 1; out.msg = 'اتشفى ' + String(cand[0].name || 'لاعب') + ' ورجع للفريق.';
+          return Object.assign({}, c, { squad: ns });
+        }
+        for (i = 0; i < sq.length; i++) {
+          p = sq[i]; if (!p) { ns.push(p); continue; }
+          o = p; mod = false;
+          var f = Number(p.fitness); if (!isFinite(f)) f = 100;
+          if (f < target) { o = Object.assign({}, o, { fitness: target }); mod = true; out.fit++; }
+          if (injured(p)) { o = Object.assign({}, o, { injuryMatches: 0, injuryReason: '' }); mod = true; out.inj++; }
+          if (mod) ch = true;
+          ns.push(mod ? o : p);
+        }
+        if (!ch) { out.msg = 'الفريق كله تمام — مفيش حاجة ناقصة.'; return c; }
+        return Object.assign({}, c, { squad: ns });
+      });
+    } catch (e) { out.msg = 'مش قادر أعدّل الفريق دلوقتي.'; }
+    return out;
+  }
+
+  function spend(n, title) {
+    n = Math.round(Number(n) || 0);
+    if (!(n > 0)) return { ok: false, msg: 'السعر مش مضبوط.' };
+    var w = wallet();
+    if (w < n) return { ok: false, msg: 'محتاج ' + N(n) + ' عملة، ومعاك ' + N(w) + '.' };
+    var ok = false;
+    try { ok = !!window.__saidiSetCareer && (window.__saidiSetCareer(function (e) { return Object.assign({}, e || {}, { savings: Math.max(0, Math.round(Number((e || {}).savings) || 0) - n) }); }), true); } catch (e) { ok = false; }
+    if (!ok) return { ok: false, msg: 'مش قادر أخصم من المحفظة دلوقتي.' };
+    try { if (window.saidiWalletLog) window.saidiWalletLog('out', 'متجر النادي', title, n); } catch (e) {}
+    return { ok: true };
+  }
+
+  /* ============================ ١) متجر النادي ============================ */
+  var SK = 'saidi_q4_store_v1:';
+  function store() {
+    var d = lsGet(SK + acct(), null) || {};
+    if (typeof d !== 'object') d = {};
+    if (!Array.isArray(d.log)) d.log = [];
+    if (!isFinite(d.gold)) d.gold = 0;
+    if (!isFinite(d.vipUntil)) d.vipUntil = 0;
+    return d;
+  }
+  function storeSave(d) { return lsSet(SK + acct(), d); }
+  function vipOn() { return Number(store().vipUntil) > nowMs(); }
+  function vipLeftTxt() {
+    var ms = Number(store().vipUntil) - nowMs();
+    if (!(ms > 0)) return 'مش مفعّل';
+    var d = Math.ceil(ms / 864e5);
+    return 'مفعّل — باقي ' + d + ' يوم';
+  }
+  function packPrice(p) { var d = vipOn() ? 0.15 : 0; return Math.round(p * (1 - d) / 50) * 50; }
+
+  var PACKS = {
+    fit: { n: 'حزمة لياقة', s: 'ترفع لياقة كل الفريق لـ٨٥٪ — للاعبين اللي ليقته نازلة بس.', p: 1200, mode: 'fit85', target: 85 },
+    inj: { n: 'شفاء إصابة', s: 'ترجّع أطول لاعب مصاب على طول. الإيقاف بالكارت الأحمر مش بيتشال.', p: 800, mode: 'one' },
+    full: { n: 'استشفاء كامل', s: 'لياقة ١٠٠٪ لكل الفريق + شفاء كل الإصابات (مش الإيقاف).', p: 2500, mode: 'full', target: 100, heal: true }
+  };
+  var GOLDS = {
+    g10: { n: '١٠ ذهب VIP', s: 'بيتشحن من محفظتك. الذهب بيشتري مزايا المتجر بس.', p: 4500, g: 10 },
+    g30: { n: '٣٠ ذهب VIP', s: 'باقة أكبر — نفس السعر للعشرة بس بتوفير.', p: 12000, g: 30 },
+    vip: { n: 'شارة VIP ٧ أيام', s: 'خصم ١٥٪ على كل حزم الاستشفاء، وعلامة VIP في لوحة الشرف.', g: 8 },
+    vipfull: { n: 'حزمة استشفاء VIP', s: 'لياقة ١٠٠٪ + شفاء كل الإصابات في ضغطة واحدة.', g: 6 }
+  };
+
+  function needPack(P) {
+    var sq = squadList(), i, p;
+    if (!sq.length) return false;
+    for (i = 0; i < sq.length; i++) {
+      p = sq[i]; if (!p) continue;
+      if (P.mode === 'one') { if (injured(p)) return true; }
+      else {
+        var f = Number(p.fitness); if (!isFinite(f)) f = 100;
+        if (f < (P.target || 85)) return true;
+        if (P.heal && injured(p)) return true;
+      }
+    }
+    return false;
+  }
+
+  var busy = 0;
+  function lock() { var t = nowMs(); if (busy && t - busy < 900) return false; busy = t; return true; }
+
+  function buyPack(id) {
+    var P = PACKS[id]; if (!P || !lock()) return;
+    if (!squadList().length) return toast('مفيش فريق محمّل دلوقتي.');
+    if (!needPack(P)) return toast('محتاجش الحزمة دي دلوقتي — مفيش حاجة ناقصة.');
+    var price = packPrice(P.p);
+    if (wallet() < price) return toast('محتاج ' + N(price) + ' عملة، ومعاك ' + N(wallet()) + '.');
+    var r = recover(P.mode);
+    if (!r.fit && !r.inj) return toast(r.msg || 'مفيش حاجة اتصلحت.');
+    var sp = spend(price, P.n);
+    if (!sp.ok) return toast(sp.msg);
+    var bits = [];
+    if (r.fit) bits.push('لياقة ' + r.fit + ' لاعب');
+    if (r.inj) bits.push('شفاء ' + r.inj + ' إصابة');
+    toast('تم: ' + bits.join(' و ') + '. خصمنا ' + N(price) + ' عملة.');
+    renderStore();
+  }
+
+  function buyGold(id) {
+    var G = GOLDS[id]; if (!G || !lock()) return;
+    var sp = spend(G.p, G.n);
+    if (!sp.ok) return toast(sp.msg);
+    var d = store();
+    d.gold = Math.round(Number(d.gold) || 0) + G.g;
+    d.log.push({ at: nowMs(), k: 'gold', n: G.g });
+    d.log = d.log.slice(-40);
+    storeSave(d);
+    toast('اتشحن ' + G.g + ' ذهب VIP.');
+    renderStore();
+  }
+
+  function buyWithGold(id) {
+    var G = GOLDS[id]; if (!G || !lock()) return;
+    var d = store(), have = Math.round(Number(d.gold) || 0);
+    if (have < G.g) return toast('محتاج ' + G.g + ' ذهب VIP، ومعاك ' + have + '.');
+    if (id === 'vip') {
+      d.gold = have - G.g;
+      d.vipUntil = Math.max(nowMs(), Number(d.vipUntil) || 0) + 7 * 864e5;
+      d.log.push({ at: nowMs(), k: 'vip', until: d.vipUntil });
+      d.log = d.log.slice(-40);
+      storeSave(d);
+      toast('شارة VIP اتفعّلت ٧ أيام. خصم ١٥٪ على الحزم شغال.');
+      return renderStore();
+    }
+    if (id === 'vipfull') {
+      if (!squadList().length) return toast('مفيش فريق محمّل دلوقتي.');
+      if (!needPack(PACKS.full)) return toast('محتاجش الحزمة دي دلوقتي — الفريق كله تمام.');
+      var r = recover('full');
+      if (!r.fit && !r.inj) return toast(r.msg || 'مفيش حاجة اتصلحت.');
+      d.gold = have - G.g;
+      d.log.push({ at: nowMs(), k: 'vippack', n: G.g });
+      d.log = d.log.slice(-40);
+      storeSave(d);
+      var bits = [];
+      if (r.fit) bits.push('لياقة ' + r.fit + ' لاعب');
+      if (r.inj) bits.push('شفاء ' + r.inj + ' إصابة');
+      toast('حزمة VIP: ' + bits.join(' و ') + '.');
+      return renderStore();
+    }
+  }
+
+  /* ============================ ٢) لوحة الشرف ============================ */
+  var HALL_BK = ['saidi_locker_v1', 'saidi_club_data_v13', 'saidi_clubs_by_acct_v1', 'saidi_club_owner_v1', 'saidi_career_v1', 'saidi_league_sched_v15', 'saidi_cup_sched_v14', 'saidi_standings_by_acct_v1', 'saidi_top_scorers_v15', 'saidi_top_assists_v15', 'saidi_league_meta_v17', 'saidi_market_pool_v13', 'saidi_fin_ledger_v16', 'saidi_youth_squad_v13', 'saidi_lineups_by_acct_v1', 'saidi_tactics_by_acct_v1', 'saidi_infrastructure_v13', 'saidi_board_staff_v13', 'saidi_curr_user_v13', 'saidi_state_owner_v1', 'saidi_local_only_v1', 'saidi_coach_profile_v13', 'saidi_pick_club_v1', 'saidi_pick_gov_v1'];
+
+  /* ============================ ٢) لوحة الشرف ============================ */
+  /* الترتيب بيتبني من: بروفايلات المدربين المحفوظة على الجهاز + نتياج ماتشات الدوري
+     المسجلة بتاريخ (saidi_league_sched_v15). صفر قراءة من السحابة. */
+  function normClub(s) { return String(s || '').replace(/مدينة/g, '').replace(/\s+/g, ' ').trim(); }
+  function profilesMap() { var m = lsGet('saidi_profiles_by_acct_v1', {}); return (m && typeof m === 'object') ? m : {}; }
+  function clubsByAcct() { var m = lsGet('saidi_clubs_by_acct_v1', {}); return (m && typeof m === 'object') ? m : {}; }
+  function acctClub(k) { var m = clubsByAcct(); var c = m && m[k]; return (c && typeof c === 'object') ? c : null; }
+  function clubStrength(c) {
+    try {
+      var sq = (c && c.squad) || [], t = 0, n = 0;
+      sq.forEach(function (p) { var r = Number(p && p.rating); if (isFinite(r) && r > 0) { t += r; n++; } });
+      return n ? Math.round(t / n) : 0;
+    } catch (e) { return 0; }
+  }
+  /* جدول الماتشات: اللعبة بتحفظه في المفتاح العام وفي نسخة لكل حساب (‎__acct).
+     بنقرا الاتنين ونمنع التكرار بالـ id. */
+  function scheduleMatches() {
+    var out = [], seen = {}, i, k, v, arr;
+    try {
+      for (i = 0; i < localStorage.length; i++) {
+        k = localStorage.key(i);
+        if (!k || k.indexOf('saidi_league_sched_v15') !== 0) continue;
+        v = null;
+        try { v = JSON.parse(localStorage.getItem(k)); } catch (e) { continue; }
+        arr = Array.isArray(v) ? v : (v && Array.isArray(v.fixtures) ? v.fixtures : null);
+        if (!arr) continue;
+        arr.forEach(function (fx) {
+          if (!fx) return;
+          var id = fx.id;
+          if (id != null) { if (seen[id]) return; seen[id] = 1; }
+          out.push(fx);
+        });
+      }
+    } catch (e) {}
+    return out;
+  }
+  function parseScore(sc) { var m = /(\d+)\s*[-–:]\s*(\d+)/.exec(String(sc || '')); return m ? [Number(m[1]), Number(m[2])] : null; }
+  function windowPoints(days) {
+    var out = {}, from = nowMs() - days * 864e5, dated = 0;
+    scheduleMatches().forEach(function (fx) {
+      if (!fx) return;
+      var sc = parseScore(fx.score); if (!sc) return;
+      var at = Number(fx.settledAt || fx.scheduledAt || 0);
+      if (!at || at < from) return;
+      var H = normClub(fx.home), A = normClub(fx.away);
+      if (!H || !A) return;
+      dated++;
+      if (!out[H]) out[H] = { p: 0, w: 0, d: 0, l: 0 };
+      if (!out[A]) out[A] = { p: 0, w: 0, d: 0, l: 0 };
+      if (sc[0] > sc[1]) { out[H].p += 3; out[H].w++; out[A].l++; }
+      else if (sc[0] < sc[1]) { out[A].p += 3; out[A].w++; out[H].l++; }
+      else { out[H].p++; out[H].d++; out[A].p++; out[A].d++; }
+    });
+    out.__dated = dated;
+    return out;
+  }
+
+  function hallData(days) {
+    var map = profilesMap(), me = acct(), rows = [], pts = windowPoints(days);
+    var myCareer = career(), myProf = lsGet('saidi_coach_profile_v13', {}) || {}, myClub = readClub() || {};
+    var mapMe = map[me] || {};
+    var myName = String(myProf.name || (myCareer.contract && myCareer.contract.coach) || mapMe.name || 'الكوتش').trim();
+    if (!myProf.name && mapMe.name) myProf = Object.assign({}, myProf, { name: mapMe.name });
+
+    function add(k, nm, club, gov, str, w, d, l, tr, invite, isMe, trophies) {
+      var wp = pts[normClub(club)] || null;
+      rows.push({
+        k: k, nm: nm || 'كوتش', club: club || '', gov: gov || '', str: str || 0,
+        w: w, d: d, l: l, tr: tr || 0, invite: invite || '', me: !!isMe,
+        win: wp ? wp.p : null, ww: wp ? wp.w : 0, wd: wp ? wp.d : 0, wl: wp ? wp.l : 0,
+        total: w * 3 + d, trophies: trophies || []
+      });
+    }
+
+    Object.keys(map).forEach(function (k) {
+      if (k === me) return;
+      var p = map[k]; if (!p || typeof p !== 'object') return;
+      var c = acctClub(k);
+      var nm0 = String(p.name || p.coachName || '').trim();
+      var cl0 = String(p.club || p.clubName || (c && c.name) || '').trim();
+      if (!nm0 && !cl0) return;
+      if (!nm0 && !(Number(p.wins) || Number(p.draws) || Number(p.losses))) return;
+      add(k,
+        String(p.name || p.coachName || '').trim(),
+        String(p.club || p.clubName || (c && c.name) || '').trim(),
+        String((c && c.governorate) || p.governorate || '').trim(),
+        clubStrength(c),
+        Number(p.wins) || 0, Number(p.draws) || 0, Number(p.losses) || 0,
+        Number(isFinite(Number(p.trophies)) ? p.trophies : p.cupsWon) || 0,
+        String(p.inviteCode || p.code || ''),
+        false);
+    });
+
+    var myTrophies = Array.isArray(myCareer.trophyHistory) ? myCareer.trophyHistory : [];
+    var mapTr = Number(mapMe.trophies);
+    if (!isFinite(mapTr)) mapTr = Number(mapMe.cupsWon) || 0;
+    var myTrCount = myTrophies.filter(function (t) { return /^بطل/.test(String((t && t.title) || '').trim()); }).length;
+    if (mapTr > myTrCount) myTrCount = mapTr;
+    add(me, myName, String(myClub.name || ''), String(myClub.governorate || ''),
+      clubStrength(myClub),
+      Number(myCareer.wins) || 0, Number(myCareer.draws) || 0, Number(myCareer.losses) || 0,
+      myTrCount,
+      '', true, myTrophies);
+
+    var myClubKey = normClub(String(myClub.name || ''));
+    if (myClubKey) rows = rows.filter(function (r) { return r.me || normClub(r.club) !== myClubKey; });
+    var myRow = rows.filter(function (r) { return r.me; })[0] || null;
+    rows.sort(function (a, b) {
+      var aw = (a.win == null ? -1 : a.win), bw = (b.win == null ? -1 : b.win);
+      return (bw - aw) || (b.total - a.total) || (b.tr - a.tr);
+    });
+    rows.forEach(function (r, i) { r.rank = i + 1; });
+    return { rows: rows, mine: myRow, dated: pts.__dated || 0, days: days };
+  }
+
+  function coachInviteCode(row) {
+    if (row.invite) return String(row.invite).toUpperCase();
+    try { if (window.saidiMakeInviteCode) return String(window.saidiMakeInviteCode(row.k) || '').toUpperCase(); } catch (e) {}
+    return '';
+  }
+  function openCousins() {
+    try {
+      var b = document.querySelector('#sa-bnav [data-k="cousins"]');
+      if (b) { b.click(); return true; }
+      var q2 = document.getElementById('saidi-req-btn');
+      if (q2) { q2.click(); return true; }
+    } catch (e) {}
+    return false;
+  }
+  function addFriend(row) {
+    var code = coachInviteCode(row);
+    if (!code) return toast('مفيش كود دعوة متاح للمدرب ده على الجهاز.');
+    doCopy(code);
+    var opened = openCousins();
+    toast(opened
+      ? ('كود ' + row.nm + ' اتنسخ (' + code + ') — الزقه في خانة كود صاحبك في أولاد العم.')
+      : ('كود ' + row.nm + ' اتنسخ (' + code + '). افتح «أولاد العم» من القائمة والصق الكود.'));
+  }
+
+  /* ---------- شاشة لوحة الشرف ---------- */
+  function renderHall() {
+    setHead('لوحة الشرف', 'ترتيب المدربين بالنقاط والبطولات');
+    var tab = tabs.hall || 'week';
+    var days = tab === 'month' ? 30 : 7;
+    var data = hallData(days);
+    var mine = data.mine || { win: 0, tr: 0, rank: 0, w: 0, d: 0, l: 0 };
+
+    var tb = h('div', 'q4-tabbar');
+    [['week', 'أسبوعي'], ['month', 'شهري']].forEach(function (t) {
+      var b = h('button', 'q4-tab' + (tab === t[0] ? ' on' : ''), t[1]);
+      b.type = 'button';
+      b.addEventListener('click', function (ev) { ev.preventDefault(); tabs.hall = t[0]; renderHall(); });
+      tb.appendChild(b);
+    });
+    bd.appendChild(tb);
+
+    var ks = h('div', 'q4-kpis');
+    ks.appendChild(kpi('نقاطي ' + (tab === 'month' ? 'الشهر' : 'الأسبوع'), mine.win == null ? '—' : N(mine.win)));
+    ks.appendChild(kpi('بطولاتي', N(mine.tr)));
+    ks.appendChild(kpi('مركزي', (mine.rank || '—') + ' / ' + data.rows.length));
+    bd.appendChild(ks);
+
+    if (!data.dated) {
+      bd.appendChild(h('div', 'q4-warn', 'مفيش ماتشات مسجلة بتاريخ في الفترة دي على الجهاز، فالنقاط الأسبوعية/الشهرية مش محسوبة. الترتيب تحت مرتّب بإجمالي النقاط، وأي مدرب من غير ماتشات مؤرخة بيظهر «—».'));
+    }
+
+    var tbl = h('table', 'q4-tbl');
+    var th = h('thead'), trh = h('tr');
+    ['#', 'المدرب', 'نقاط ' + (tab === 'month' ? 'الشهر' : 'الأسبوع'), 'إجمالي', 'بطولات'].forEach(function (c) { trh.appendChild(h('th', null, c)); });
+    th.appendChild(trh); tbl.appendChild(th);
+    var tbody = h('tbody');
+    data.rows.forEach(function (r) {
+      var row = h('tr', r.me ? 'me' : '');
+      row.style.cursor = 'pointer';
+      row.appendChild(h('td', 'rk', String(r.rank)));
+      row.appendChild(h('td', 'nm', r.nm + (r.me ? ' ★' : '')));
+      row.appendChild(h('td', null, r.win == null ? '—' : N(r.win)));
+      row.appendChild(h('td', null, N(r.total)));
+      row.appendChild(h('td', null, N(r.tr)));
+      row.addEventListener('click', function (ev) { ev.preventDefault(); openCoach(r, tab); });
+      tbody.appendChild(row);
+    });
+    tbl.appendChild(tbody);
+    bd.appendChild(tbl);
+    bd.appendChild(h('div', 'q4-note', 'اضغط على أي مدرب يفتح كارت فيه بياناته وبيانات فريقه. النقاط محسوبة ٣ فوز / ١ تعادل من الماتشات المسجلة على الجهاز.'));
+    bd.appendChild(h('div', 'q4-warn', 'الترتيب السحابي مش متاح دلوقتي — الحصة اليومية بتاعة قاعدة البيانات خلصت. الشاشة بتقرا من الجهاز بس ومش بتحاول تتصل.'));
+  }
+
+  /* ---------- كارت المدرب ---------- */
+  function openCoach(row, tab) {
+    coachView = { row: row, tab: tab || 'week' };
+    cur = 'coach';
+    render();
+    try { history.pushState({ q4: 'coach' }, ''); } catch (e) {}
+  }
+  function renderCoach() {
+    var cv = coachView || { row: {} }, r = cv.row || {};
+    setHead('كارت المدرب', r.nm || '');
+    var card = h('div', 'q4-item');
+    var tx = h('div', 'tx');
+    tx.appendChild(h('div', 'n', (r.nm || 'مدرب') + (r.me ? ' (إنت)' : '')));
+    tx.appendChild(h('div', 's', [r.club || 'بدون نادي', r.gov || ''].filter(Boolean).join(' · ') || 'بيانات النادي مش محفوظة على الجهاز'));
+    tx.appendChild(h('div', 'pr', 'المركز ' + (r.rank || '—') + ' في ترتيب ' + (cv.tab === 'month' ? 'الشهر' : 'الأسبوع')));
+    card.appendChild(tx);
+    bd.appendChild(card);
+
+    var ks = h('div', 'q4-kpis');
+    ks.appendChild(kpi('نقاط الفترة', r.win == null ? '—' : N(r.win)));
+    ks.appendChild(kpi('إجمالي النقاط', N(r.total || 0)));
+    ks.appendChild(kpi('البطولات', N(r.tr || 0)));
+    bd.appendChild(ks);
+
+    var tbl = h('table', 'q4-tbl'), tbody = h('tbody');
+    function line(a, b) {
+      var tr = h('tr');
+      var td1 = h('td', null, a); td1.style.color = '#9fb8a7'; td1.style.width = '48%';
+      tr.appendChild(td1); tr.appendChild(h('td', null, b)); tbody.appendChild(tr);
+    }
+    line('النادي', r.club || '—');
+    line('المحافظة', r.gov || '—');
+    line('المركز في الجدول', r.rank ? ('#' + r.rank) : '—');
+    line('الماتشات', N((r.w || 0) + (r.d || 0) + (r.l || 0)));
+    line('فوز / تعادل / خسارة', N(r.w || 0) + ' / ' + N(r.d || 0) + ' / ' + N(r.l || 0));
+    line('نقاط ' + (cv.tab === 'month' ? 'الشهر' : 'الأسبوع'), r.win == null ? 'مفيش ماتشات مؤرخة' : N(r.win));
+    line('نتائج الفترة', r.win == null ? '—' : (N(r.ww || 0) + ' ف / ' + N(r.wd || 0) + ' ت / ' + N(r.wl || 0) + ' خ'));
+    line('قوة الفريق', r.str ? (N(r.str) + ' (متوسط تقييم اللاعيبة)') : '—');
+    line('كود الدعوة', coachInviteCode(r) || '—');
+    tbl.appendChild(tbody);
+    bd.appendChild(tbl);
+
+    if (!r.me) {
+      var b1 = btn('ضيفه كصديق في «أولاد العم»', 'wide alt', function () { addFriend(r); });
+      bd.appendChild(b1);
+      bd.appendChild(h('div', 'q4-note', 'الزرار بيستخدم نظام «أولاد العم» الموجود: بينسخ كود المدرب ويفتح الشاشة، وإنت بتلزق الكود في خانة كود صاحبك. مفيش نظام أصدقاء تاني.'));
+    } else {
+      bd.appendChild(h('div', 'q4-note', 'ده كارتك إنت. كودك في أولاد العم بيتنشر للي عايز يضيفك.'));
+    }
+
+    var b2 = btn('رجوع للوحة الشرف', 'wide ghost', function () { cur = 'hall'; render(); });
+    bd.appendChild(b2);
+  }
+
+/* ============================ ٣) دوريات الكوتشين ============================ */
+  var LK = 'saidi_q4_leagues_v1';
+  var ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+  function lgs() { var d = lsGet(LK, null) || {}; if (!Array.isArray(d.list)) d.list = []; return d; }
+  function lgsSave(d) { return lsSet(LK, d); }
+  function myRec() { var c = career(); return { w: Number(c.wins) || 0, d: Number(c.draws) || 0, l: Number(c.losses) || 0 }; }
+
+  function encCode(seed) {
+    var v = (seed >>> 0) & 0xFFFFF, out = '', i;
+    for (i = 0; i < 4; i++) { out += ALPHA.charAt(v & 31); v = v >>> 5; }
+    var sum = 0;
+    for (i = 0; i < 4; i++) sum += ALPHA.indexOf(out.charAt(i)) * (i + 1);
+    return 'SHD-' + out + ALPHA.charAt((sum + 7) % 32);
+  }
+  function decCode(raw) {
+    var s = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (s.length === 6 && s.slice(0, 3) === 'SHD') s = s.slice(3);
+    if (s.length !== 5) return null;
+    var i, sum = 0;
+    for (i = 0; i < 5; i++) { if (ALPHA.indexOf(s.charAt(i)) < 0) return null; }
+    for (i = 0; i < 4; i++) sum += ALPHA.indexOf(s.charAt(i)) * (i + 1);
+    if (ALPHA.charAt((sum + 7) % 32) !== s.charAt(4)) return null;
+    var v = 0;
+    for (i = 3; i >= 0; i--) v = ((v << 5) | ALPHA.indexOf(s.charAt(i))) >>> 0;
+    return v >>> 0;
+  }
+  function rng(seed) {
+    var s = (seed >>> 0) || 1;
+    return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function rivalPoints(seed, i, rounds) {
+    var r = rng(((seed ^ Math.imul(i + 1, 2654435761)) >>> 0)), p = 0, k;
+    for (k = 0; k < rounds; k++) { var x = r(); p += (x < 0.42) ? 3 : (x < 0.68 ? 1 : 0); }
+    return p;
+  }
+  function buildRivals(seed, n) {
+    var cat = [];
+    try { cat = (window.__saidiPickCatalog && window.__saidiPickCatalog()) || []; } catch (e) { cat = []; }
+    var mine = String(((readClub() || {}).name) || '');
+    var pool = cat.filter(function (c) { return c && c.name && c.name !== mine; });
+    if (pool.length < n) pool = cat.slice();
+    var r = rng(((seed ^ 0x9E3779B9) >>> 0)), picked = [], used = {}, i;
+    for (i = 0; i < n; i++) {
+      var guard = 0, idx = 0;
+      do { idx = Math.floor(r() * pool.length) % (pool.length || 1); guard++; } while (used[idx] && guard < 200);
+      used[idx] = 1;
+      var c = pool[idx] || { name: 'نادي ' + (i + 1), gov: '', strength: 70 };
+      picked.push({ nm: String(c.name || 'نادي ' + (i + 1)), gov: String(c.gov || ''), str: Math.round(Number(c.strength) || 70) });
+    }
+    return picked;
+  }
+  function leagueTable(lg) {
+    var base = lg.base || { w: 0, d: 0, l: 0 }, cur = myRec();
+    var dw = Math.max(0, cur.w - (Number(base.w) || 0));
+    var dd = Math.max(0, cur.d - (Number(base.d) || 0));
+    var dl = Math.max(0, cur.l - (Number(base.l) || 0));
+    var rounds = dw + dd + dl;
+    var rows = [{ nm: lg.coach || 'أنا', club: lg.club || '', pts: dw * 3 + dd, w: dw, d: dd, l: dl, me: true }];
+    (lg.rivals || []).forEach(function (rv, i) {
+      rows.push({ nm: rv.nm, club: rv.gov, pts: rivalPoints(lg.seed >>> 0, i, rounds), w: 0, d: 0, l: 0, rival: true });
+    });
+    rows.sort(function (a, b) { return (b.pts - a.pts) || (a.me ? -1 : 1); });
+    return { rows: rows, rounds: rounds };
+  }
+  function shareText(lg) {
+    return 'دوري «' + lg.name + '» على مدرب الصعيد أونلاين\nالكود: ' + lg.code + '\nادخل بالكود من: قائمة اللعبة › دوريات الكوتشين';
+  }
+  function doShare(lg) {
+    var txt = shareText(lg);
+    try {
+      if (navigator.share) { navigator.share({ title: lg.name, text: txt }).catch(function () {}); return; }
+    } catch (e) {}
+    doCopy(txt);
+  }
+  function doCopy(txt) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { toast('الكود اتنسخ.'); }, function () { toast('مقدرتش أنسخ — اكتبه بإيدك: ' + txt); });
+        return;
+      }
+    } catch (e) {}
+    try {
+      var ta = h('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;top:-999px';
+      document.body.appendChild(ta); ta.select();
+      if (document.execCommand && document.execCommand('copy')) toast('الكود اتنسخ.');
+      else toast(txt);
+      ta.remove();
+    } catch (e) { toast(txt); }
+  }
+
+  /* ============================ ٤) الحساب السحابي ============================ */
+  function cloudState() {
+    var st = { signed: false, email: '', doc: '', last: 0, reads: 0, capped: false, offline: false, failing: 0, keys: 0, size: 0 };
+    try { var u = window.fbAuth && window.fbAuth.currentUser; if (u && (u.email || u.uid)) { st.signed = true; st.email = String(u.email || u.uid); } } catch (e) {}
+    try { st.doc = String((window.saidiMyDocId && window.saidiMyDocId()) || '') || ''; } catch (e) {}
+    st.last = Number(window.__saidiLastCloudWriteMs) || 0;
+    st.reads = Number(window.__saidiReads) || 0;
+    st.capped = !!window.__saidiReadCapped;
+    try { var L = window.__saidiCloudLink || {}; st.offline = !!L.offline; st.failing = Number(L.failing) || 0; } catch (e) {}
+    try { if (navigator.onLine === false) st.offline = true; } catch (e) {}
+    var i, n = 0, by = 0;
+    for (i = 0; i < HALL_BK.length; i++) {
+      try { var v = localStorage.getItem(HALL_BK[i]); if (v) { n++; by += v.length; } } catch (e) {}
+    }
+    st.keys = n; st.size = by;
+    return st;
+  }
+  function doBackup() {
+    var out = { app: 'saidi-manager', kind: 'local-backup', at: new Date().toISOString(), keys: {} };
+    var i, n = 0;
+    for (i = 0; i < HALL_BK.length; i++) {
+      try { var v = localStorage.getItem(HALL_BK[i]); if (v != null && v !== '') { out.keys[HALL_BK[i]] = v; n++; } } catch (e) {}
+    }
+    if (!n) return toast('مفيش بيانات محفوظة على الجهاز تتصدّر.');
+    try {
+      var blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
+      var a = h('a');
+      var d = new Date();
+      a.href = URL.createObjectURL(blob);
+      a.download = 'saidi-backup-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.json';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (e) {} a.remove(); }, 1500);
+      toast('نزّلت نسخة فيها ' + n + ' مفتاح على جهازك.');
+    } catch (e) { toast('مش قادر أجهّز النسخة دلوقتي.'); }
+  }
+  function syncNow() {
+    var st = cloudState();
+    if (!st.signed) return toast('مفيش حساب مربوط — سجّل دخول الأول.');
+    if (!window.__saidiSaveNow) return toast('مسار الحفظ لسه مش جاهز، جرّب بعد لحظة.');
+    try { window.__saidiSaveNow(); toast('اتبعت للسحابة دلوقتي.'); } catch (e) { toast('الحفظ فشل — جرّب تاني.'); }
+    renderCloud();
+  }
+  function linkAccount() {
+    var st = cloudState();
+    if (st.signed) return toast('إنت مربوط بالفعل بحساب ' + st.email + '.');
+    if (!window.fbAuth || !window.firebase || !window.firebase.auth) return toast('محرك الحسابات لسه بيجهز — جرّب بعد لحظة.');
+    var p;
+    try { p = new window.firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); } catch (e) { return toast('مش قادر أفتح تسجيل جوجل دلوقتي.'); }
+    toast('بفتح تسجيل جوجل…');
+    try {
+      window.fbAuth.signInWithPopup(p).then(function (res) {
+        var em = String((res && res.user && res.user.email) || '');
+        toast('تم الربط' + (em ? (' بحساب ' + em) : '') + ' — بعمل تحديث للعبة.');
+        setTimeout(function () { try { location.reload(); } catch (e) {} }, 900);
+      }).catch(function (err) {
+        var c = String((err && err.code) || '');
+        toast('الربط ما تمش' + (c ? (' (' + c + ')') : '') + ' — جرّب تاني.');
+      });
+    } catch (e) { toast('مش قادر أفتح تسجيل جوجل دلوقتي.'); }
+  }
+
+  /* ============================ الواجهة ============================ */
+  var ov = null, bd = null, ti = null, sub = null, cur = null, tabs = {}, coachView = null;
+
+  function ensureOv() {
+    if (ov && document.body.contains(ov)) return;
+    ov = h('div'); ov.id = 'q4-ov';
+    var hd = h('div', 'q4-hd');
+    var t = h('div', 'q4-ti'); ti = h('b', null, ''); sub = h('span', null, ''); t.appendChild(ti); t.appendChild(sub);
+    var x = h('button', 'q4-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'اقفل');
+    x.addEventListener('click', function (ev) { ev.preventDefault(); close(); });
+    hd.appendChild(t); hd.appendChild(x);
+    bd = h('div', 'q4-bd');
+    ov.appendChild(hd); ov.appendChild(bd);
+    document.body.appendChild(ov);
+  }
+  function open(id) {
+    ensureOv();
+    cur = id;
+    try { document.body.classList.remove('sm-nav-open'); } catch (e) {}
+    ov.classList.add('on');
+    render();
+    try { history.pushState({ q4: id }, ''); } catch (e) {}
+  }
+  function close() {
+    try { if (ov) ov.classList.remove('on'); } catch (e) {}
+    cur = null;
+    try { if (history.state && history.state.q4) history.back(); } catch (e) {}
+  }
+  try {
+    window.addEventListener('popstate', function () {
+      if (ov && ov.classList.contains('on')) { ov.classList.remove('on'); cur = null; }
+    });
+  } catch (e) {}
+
+  function setHead(t, s) { if (ti) ti.textContent = t; if (sub) sub.textContent = s; }
+  function clear() { while (bd.firstChild) bd.removeChild(bd.firstChild); }
+  function kpi(label, val) { var b = h('div', 'q4-kpi'); b.appendChild(h('i', null, label)); b.appendChild(h('b', null, val)); return b; }
+  function btn(txt, cls, fn) { var b = h('button', 'q4-btn' + (cls ? (' ' + cls) : ''), txt); b.type = 'button'; b.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); fn(); }); return b; }
+
+  function render() {
+    if (!bd) return;
+    clear();
+    if (cur === 'store') return renderStore();
+    if (cur === 'hall') return renderHall();
+    if (cur === 'coach') return renderCoach();
+    if (cur === 'leagues') return renderLeagues();
+    if (cur === 'cloud') return renderCloud();
+  }
+
+  /* ---------- شاشة المتجر ---------- */
+  function renderStore() {
+    setHead('متجر النادي', 'ذهب VIP وحزم الاستشفاء');
+    var d = store(), vip = vipOn();
+    var ks = h('div', 'q4-kpis');
+    ks.appendChild(kpi('محفظتك', N(wallet())));
+    ks.appendChild(kpi('ذهب VIP', N(d.gold)));
+    ks.appendChild(kpi('حالة VIP', vip ? 'مفعّل' : 'مش مفعّل'));
+    bd.appendChild(ks);
+
+    var tab = tabs.store || 'packs';
+    var tb = h('div', 'q4-tabbar');
+    [['packs', 'حزم الاستشفاء'], ['gold', 'ذهب VIP']].forEach(function (t) {
+      var b = h('button', 'q4-tab' + (tab === t[0] ? ' on' : ''), t[1]);
+      b.type = 'button';
+      b.addEventListener('click', function (ev) { ev.preventDefault(); tabs.store = t[0]; renderStore(); });
+      tb.appendChild(b);
+    });
+    bd.appendChild(tb);
+
+    if (tab === 'packs') {
+      if (vip) bd.appendChild(h('div', 'q4-ok', 'VIP شغال — خصم ١٥٪ مطبّق على الأسعار اللي تحت. باقي ' + vipLeftTxt().replace('مفعّل — باقي ', '')));
+      Object.keys(PACKS).forEach(function (id) {
+        var P = PACKS[id], price = packPrice(P.p), ok = needPack(P) && wallet() >= price;
+        var row = h('div', 'q4-item');
+        var tx = h('div', 'tx');
+        tx.appendChild(h('div', 'n', P.n));
+        tx.appendChild(h('div', 's', P.s));
+        var pr = h('div', 'pr' + (wallet() < price ? ' locked' : ''), N(price) + ' عملة' + (vip ? ' · قبل الخصم ' + N(P.p) : ''));
+        tx.appendChild(pr);
+        row.appendChild(tx);
+        row.appendChild(btn(needPack(P) ? 'اشتري' : 'مش محتاج', 'alt', function () { buyPack(id); }));
+        bd.appendChild(row);
+      });
+      bd.appendChild(h('div', 'q4-note', 'الحزم بتتخصم من محفظة الكوتش. الشفاء بيمسح الإصابة بس، والإيقاف بالكارت الأحمر مش بيتشال بالفلوس.'));
+    } else {
+      Object.keys(GOLDS).forEach(function (id) {
+        var G = GOLDS[id];
+        var row = h('div', 'q4-item');
+        var tx = h('div', 'tx');
+        tx.appendChild(h('div', 'n', G.n));
+        tx.appendChild(h('div', 's', G.s));
+        if (G.p) {
+          tx.appendChild(h('div', 'pr' + (wallet() < G.p ? ' locked' : ''), N(G.p) + ' عملة'));
+          row.appendChild(btn('اشحن', 'alt', function () { buyGold(id); }));
+        } else {
+          var have = Math.round(Number(d.gold) || 0);
+          tx.appendChild(h('div', 'pr' + (have < G.g ? ' locked' : ''), G.g + ' ذهب VIP · معاك ' + have));
+          row.appendChild(btn('اشتري', '', function () { buyWithGold(id); }));
+        }
+        bd.appendChild(row);
+      });
+      var soon = h('div', 'q4-item');
+      var stx = h('div', 'tx');
+      stx.appendChild(h('div', 'n', 'شحن بفلوس حقيقية'));
+      stx.appendChild(h('div', 's', 'لسه مش متاح. مفيش أي بوابة دفع متوصّلة باللعبة، والفتح ده قرار إدارة اللعبة.'));
+      stx.appendChild(h('div', 'pr locked', 'قريباً'));
+      soon.appendChild(stx);
+      var b = h('button', 'q4-btn ghost', 'قريباً'); b.type = 'button'; b.disabled = true;
+      soon.appendChild(b);
+      bd.appendChild(soon);
+      bd.appendChild(h('div', 'q4-note', 'ذهب VIP هنا رصيد جوه اللعبة بس — بيتشحن من عملات محفظتك، ومفيش فيه أي فلوس حقيقية.'));
+    }
+  }
+
+  /* ---------- شاشة دوريات الكوتشين ---------- */
+  function renderLeagues() {
+    setHead('دوريات الكوتشين', 'اعمل دوريك وشارك الكود');
+    var d = lgs();
+    var active = d.list.filter(function (l) { return l.id === d.active; })[0] || null;
+
+    bd.appendChild(h('div', 'q4-warn', 'المهم: المنافسين هنا محسوبين من الكود نفسه — مش مدربين لايف ومفيش أي مزامنة بين الأجهزة. نفس الكود = نفس الجدول عند أي حد، ونقاطك إنت من ماتشاتك الحقيقية بعد الانضمام. مقارنة النتايج بين الأجهزة لسه مش متاحة.'));
+
+    if (active) {
+      var t = leagueTable(active);
+      bd.appendChild(h('div', 'q4-sec', 'دوريك الحالي: ' + active.name));
+      var cd = h('div', 'q4-code', active.code);
+      bd.appendChild(cd);
+      var r2 = h('div', 'q4-row2');
+      r2.appendChild(btn('شارك الكود', 'alt', function () { doShare(active); }));
+      r2.appendChild(btn('انسخ', 'ghost', function () { doCopy(shareText(active)); }));
+      bd.appendChild(r2);
+      var ks = h('div', 'q4-kpis');
+      ks.appendChild(kpi('جولاتك', N(t.rounds)));
+      ks.appendChild(kpi('نقاطك', N(t.rows.filter(function (x) { return x.me; })[0].pts)));
+      ks.appendChild(kpi('منافسين', N(active.rivals.length)));
+      bd.appendChild(ks);
+      var tbl = h('table', 'q4-tbl');
+      var th = h('thead'), tr = h('tr');
+      ['#', 'الاسم', 'نقاط'].forEach(function (c) { tr.appendChild(h('th', null, c)); });
+      th.appendChild(tr); tbl.appendChild(th);
+      var tb = h('tbody');
+      t.rows.forEach(function (row, i) {
+        var r = h('tr', row.me ? 'me' : '');
+        r.appendChild(h('td', 'rk', String(i + 1)));
+        r.appendChild(h('td', 'nm', row.nm + (row.rival ? '' : ' (إنت)')));
+        r.appendChild(h('td', null, N(row.pts)));
+        tb.appendChild(r);
+      });
+      tbl.appendChild(tb);
+      bd.appendChild(tbl);
+      var r3 = h('div', 'q4-row2');
+      r3.appendChild(btn('دوري تاني', 'ghost', function () { d.active = null; lgsSave(d); renderLeagues(); }));
+      r3.appendChild(btn('امسح الدوري', 'ghost', function () {
+        var dd = lgs();
+        dd.list = dd.list.filter(function (l) { return l.id !== active.id; });
+        dd.active = dd.list[0] ? dd.list[0].id : null;
+        lgsSave(dd); toast('الدوري اتمسح من جهازك.'); renderLeagues();
+      }));
+      bd.appendChild(r3);
+    } else {
+      bd.appendChild(h('div', 'q4-sec', 'اعمل دوريك'));
+      var nmIn = h('input', 'q4-inp'); nmIn.type = 'text'; nmIn.maxLength = 28; nmIn.placeholder = 'اسم الدوري (مثال: دوري القهوة)';
+      bd.appendChild(nmIn);
+      var sel = h('select', 'q4-inp');
+      [4, 6, 8].forEach(function (n) { var o = h('option', null, n + ' منافسين'); o.value = String(n); sel.appendChild(o); });
+      sel.value = '4';
+      bd.appendChild(sel);
+      bd.appendChild(btn('اعمل الدوري وطلع الكود', 'wide', function () {
+        var nm = String(nmIn.value || '').trim() || 'دوري أصحابي';
+        var n = Math.max(2, Math.min(8, Number(sel.value) || 4));
+        var seed = (Math.floor(Math.random() * 0xFFFFF) ^ (nowMs() & 0xFFFFF)) >>> 0;
+        var code = encCode(seed);
+        var cl = readClub() || {};
+        var lg = {
+          id: 'lg' + nowMs().toString(36) + Math.random().toString(36).slice(2, 5),
+          code: code, name: nm, seed: seed, n: n,
+          coach: String((lsGet('saidi_coach_profile_v13', {}) || {}).name || 'الكوتش'),
+          club: String(cl.name || ''),
+          rivals: buildRivals(seed, n),
+          base: myRec(), at: nowMs()
+        };
+        var dd = lgs(); dd.list.unshift(lg); dd.active = lg.id; lgsSave(dd);
+        toast('الدوري اتعمل. الكود: ' + code);
+        renderLeagues();
+      }));
+
+      bd.appendChild(h('div', 'q4-sec', 'عندي كود'));
+      var cIn = h('input', 'q4-inp'); cIn.type = 'text'; cIn.maxLength = 10; cIn.placeholder = 'SHD-XXXXX';
+      cIn.style.direction = 'ltr'; cIn.style.textAlign = 'center'; cIn.style.letterSpacing = '2px';
+      bd.appendChild(cIn);
+      bd.appendChild(btn('ادخل بالكود', 'wide alt', function () {
+        var seed = decCode(cIn.value);
+        if (seed === null) return toast('الكود مش مظبوط — ٥ حروف/أرقام بعد SHD.');
+        var code = encCode(seed);
+        var dd = lgs();
+        var found = dd.list.filter(function (l) { return l.code === code; })[0];
+        if (!found) {
+          var cl = readClub() || {};
+          found = {
+            id: 'lg' + nowMs().toString(36) + Math.random().toString(36).slice(2, 5),
+            code: code, name: 'دوري ' + code.slice(4), seed: seed, n: 4,
+            coach: String((lsGet('saidi_coach_profile_v13', {}) || {}).name || 'الكوتش'),
+            club: String(cl.name || ''), rivals: buildRivals(seed, 4), base: myRec(), at: nowMs()
+          };
+          dd.list.unshift(found);
+        }
+        dd.active = found.id; lgsSave(dd);
+        toast('دخلت دوري ' + found.code + '.');
+        renderLeagues();
+      }));
+
+      if (d.list.length) {
+        bd.appendChild(h('div', 'q4-sec', 'دورياتك على الجهاز'));
+        d.list.forEach(function (l) {
+          var row = h('div', 'q4-item');
+          var tx = h('div', 'tx');
+          tx.appendChild(h('div', 'n', l.name));
+          tx.appendChild(h('div', 's', l.code + ' · ' + (l.rivals || []).length + ' منافسين'));
+          tx.appendChild(h('div', 'pr', stamp(l.at)));
+          row.appendChild(tx);
+          row.appendChild(btn('افتح', 'alt', function () { var dd = lgs(); dd.active = l.id; lgsSave(dd); renderLeagues(); }));
+          bd.appendChild(row);
+        });
+      }
+    }
+  }
+
+  /* ---------- شاشة الحساب السحابي ---------- */
+  function renderCloud() {
+    setHead('الحساب السحابي', 'اربط المزامنة الأمنة بحسابك');
+    var st = cloudState();
+
+    var card = h('div', 'q4-item');
+    var tx = h('div', 'tx');
+    tx.appendChild(h('div', 'n', st.signed ? ('مربوط: ' + st.email) : 'شغال كضيف محلي'));
+    tx.appendChild(h('div', 's', st.signed ? 'تقدمك بيتحفظ على حسابك وعلى الجهاز.' : 'تقدمك محفوظ على الجهاز ده بس. لو مسحت بيانات التطبيق بيروح.'));
+    card.appendChild(tx);
+    bd.appendChild(card);
+
+    var ks = h('div', 'q4-kpis');
+    ks.appendChild(kpi('آخر حفظ سحابي', st.last ? ago(st.last) : '—'));
+    ks.appendChild(kpi('مفاتيح محفوظة', N(st.keys)));
+    ks.appendChild(kpi('حجم البيانات', N(Math.round(st.size / 1024)) + ' ك.ب'));
+    bd.appendChild(ks);
+
+    var tbl = h('table', 'q4-tbl');
+    var tb = h('tbody');
+    function line(a, b, cls) {
+      var tr = h('tr', cls || '');
+      var td1 = h('td', null, a); td1.style.color = '#9fb8a7'; td1.style.width = '45%';
+      tr.appendChild(td1); tr.appendChild(h('td', null, b)); tb.appendChild(tr);
+    }
+    line('معرّف المستند', st.doc || '—');
+    line('الشبكة', st.offline ? 'مقطوعة / بطيئة' : 'متاحة');
+    line('قراءات الجلسة', N(st.reads));
+    line('القراءة الحية', st.capped ? 'مقفولة بعد الحصة' : 'شغالة');
+    line('محاولات فاشلة', N(st.failing));
+    tbl.appendChild(tb);
+    bd.appendChild(tbl);
+
+    if (st.capped || st.offline) {
+      bd.appendChild(h('div', 'q4-warn', 'المزامنة السحابية مش شغالة دلوقتي — الحصة اليومية بتاعة قاعدة البيانات خلصت. القراءة والكتابة بترجع خطأ لحد ما الحصة تتجدد (حوالي ١٠ الصبح بتوقيتنا). الشاشة دي مش بتحاول تتصل، وحفظك على الجهاز سليم.'));
+    } else if (!st.signed) {
+      bd.appendChild(h('div', 'q4-warn', 'مفيش حساب مربوط. اربط حساب جوجل عشان تقدمك يتحفظ على السحابة ويبقى معاك على أي جهاز.'));
+    } else {
+      bd.appendChild(h('div', 'q4-ok', 'الحساب مربوط والمزامنة شغالة.'));
+    }
+
+    var r1 = h('div', 'q4-row2');
+    r1.appendChild(btn('زامن دلوقتي', 'alt', syncNow));
+    r1.appendChild(btn(st.signed ? 'مربوط بالفعل' : 'اربط حسابك', '', linkAccount));
+    bd.appendChild(r1);
+
+    var r2 = h('div', 'q4-row2');
+    r2.appendChild(btn('نسخة على الجهاز', 'ghost', doBackup));
+    bd.appendChild(r2);
+
+    bd.appendChild(h('div', 'q4-note', '«نسخة على الجهاز» بتنزّل ملف JSON فيه كل مفاتيح اللعبة اللي على الجهاز (نفس قايمة النسخ الاحتياطي بتاعة اللعبة). الشاشة دي مبتمسحش أي حساب ومبتعملش تسجيل خروج.'));
+  }
+
+  /* ============================ كروت الدرج ============================ */
+  var CARDS = [
+    { id: 'store', ic: '🛍️', n: 'متجر النادي', s: 'ذهب VIP وحزم الاستشفاء' },
+    { id: 'hall', ic: '🏅', n: 'لوحة الشرف', s: 'ترتيب المدربين بالنقاط والبطولات' },
+    { id: 'leagues', ic: '👥', n: 'دوريات الكوتشين', s: 'اعمل دوريك وشارك الكود' },
+    { id: 'cloud', ic: '☁️', n: 'الحساب السحابي', s: 'اربط المزامنة الأمنة بحسابك' }
+  ];
+
+  function morePanel() {
+    var hs = document.querySelectorAll('h1,h2,h3,div'), i, tx;
+    for (i = 0; i < hs.length; i++) {
+      tx = (hs[i].innerText || '').trim();
+      if (tx === 'باقي الأقسام' || tx === 'المزيد من الأقسام') return hs[i];
+    }
+    return null;
+  }
+  function injectCards() {
+    try {
+      var box = document.getElementById('q4-cards');
+      var more = morePanel();
+      if (!more) { if (box) box.remove(); return; }
+      if (box && box.__q4 === more && box.parentNode) return;
+      if (box) box.remove();
+      box = h('div'); box.id = 'q4-cards'; box.__q4 = more;
+      box.appendChild(h('div', 'hd', 'تحرك بسرعة'));
+      CARDS.forEach(function (c) {
+        var row = h('div', 'q4c');
+        row.setAttribute('data-q4', c.id);
+        row.appendChild(h('div', 'ic', c.ic));
+        var tx = h('div', 'tx');
+        tx.appendChild(h('div', 'n', c.n));
+        tx.appendChild(h('div', 's', c.s));
+        row.appendChild(tx);
+        row.appendChild(h('div', 'go', 'افتح ›'));
+        row.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); open(c.id); });
+        box.appendChild(row);
+      });
+      var ref = document.getElementById('saidi-cousins-inject') || document.getElementById('sw-card-inject') || more;
+      if (ref && ref.parentNode) ref.parentNode.insertBefore(box, ref.nextSibling);
+      else if (more.parentNode) more.parentNode.insertBefore(box, more.nextSibling);
+    } catch (e) {}
+  }
+
+  setInterval(injectCards, 1200);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectCards);
+  else injectCards();
+  window.addEventListener('load', injectCards);
+
+  window.__saidiQ4 = {
+    version: 'quick4-v1',
+    open: open,
+    close: close,
+    store: store,
+    hall: hallData,
+    leagues: lgs,
+    cloud: cloudState,
+    encCode: encCode,
+    decCode: decCode
+  };
+})();
+
 </script>
