@@ -5,6 +5,8 @@
 <html lang="ar" dir="rtl">
 <!-- saidi-reg-club-pick-v1 (build 504): explicit club pick at signup, no auto first match -->
 <head>
+<!-- SAIDI-READS-571 build 571 -->
+
 <!-- SAIDI-UI-TEAM3-NODIR-1 -->
 <style id="saidi-team3-drawer2-css">
 /* SAIDI-UI-TEAM3-DRAWER-2 — زرار «البريد» في هيدر الدُرج بياخد عرضه الطبيعي بدل ٣٨ بكسل */
@@ -6985,8 +6987,8 @@ try{(function(){
   var CAPS = {
     market_players: 40, tournament_enrollments: 40, tournaments: 20,
     gift_codes: 20, leagues_hierarchy: 10, marketing_ads: 10,
-    transfers_history: 30, saidi_news: 20, mailboxes: 20, public_profiles: 60,
-    cup_tournaments: 1, dd_signing: 20, dd_news: 40, dd_state: 1,
+    transfers_history: 30, saidi_news: 20, mailboxes: 20, public_profiles: 30,
+    cup_tournaments: 1, dd_signing: 20, dd_news: 15, dd_state: 1,
     rounds: 1, hall: 12, coaches: 1
   };
 
@@ -6997,7 +6999,7 @@ try{(function(){
      career_saves: قراءة واحدة عند الدخول، وبعد كده اللاعب بيحدّث حالته من اللي بيكتبه هو. */
   var GET_ONCE = {
     tournaments: 1, cup_tournaments: 1, transfers_history: 1, saidi_news: 1,
-    marketing_ads: 1, gift_codes: 1, career_saves: 1
+    marketing_ads: 1, gift_codes: 1, career_saves: 1, public_profiles: 1, dd_news: 1
   };
   var recs = [], paused = false;
 
@@ -8415,7 +8417,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=570,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=571,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
@@ -10329,6 +10331,22 @@ function generateSaidiGossip({ club, coach, player, rivalClub, category = null }
     }, function () {});
   }
   function listenNews() {
+    db.collection('dd_news').orderBy('ts', 'desc').limit(1).onSnapshot(function (q) { /* SAIDI-READS-571: البانر بيعرض S.news[0] بس؛ القائمة الكاملة عند فتح كواليس الصحافة */
+      var a = [];
+      q.forEach(function (d) {
+        var g = window.SAIDI_TEST_DATA_GUARD;
+        if (g && g.isTestDoc(d.id, d.data())) return;
+        a.push(Object.assign({ id: d.id }, d.data()));
+      });
+      S.news = a;
+      render();
+    }, function () {});
+  }
+  /* SAIDI-READS-571: القائمة الكاملة لكواليس الصحافة بتتقرا لما اللاعب يفتح اللوحة بس */
+  var __newsFull = false;
+  function listenNewsFull() {
+    if (__newsFull || !db) return;
+    __newsFull = true;
     db.collection('dd_news').orderBy('ts', 'desc').limit(40).onSnapshot(function (q) {
       var a = [];
       q.forEach(function (d) {
@@ -10340,6 +10358,11 @@ function generateSaidiGossip({ club, coach, player, rivalClub, category = null }
       render();
     }, function () {});
   }
+  try {
+    document.addEventListener('click', function (e) {
+      try { if (e.target && e.target.closest && e.target.closest('[data-dd]')) listenNewsFull(); } catch (e2) {}
+    }, true);
+  } catch (e) {}
 
   /* ---------- news ---------- */
   function pushNews(o) {
@@ -11056,6 +11079,7 @@ function generateSaidiGossip({ club, coach, player, rivalClub, category = null }
   }
 
   function renderGossip() {
+    try { listenNewsFull(); } catch (e) {}
     var today = dayKey();
     var list = (S.news || []).filter(function (n) { return n && n.text; }).slice(0, 30);
     var out = '<div class="dd-card"><div class="dd-live"><span class="dd-dot"></span> كواليس الصحافة الصعيدية — بتتولد من اللي بيحصل فعلاً</div>' +
