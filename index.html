@@ -211,16 +211,27 @@
 
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function j(k) { try { var v = ls(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
-  function played(arr) {
-    var n = 0;
-    (Array.isArray(arr) ? arr : []).forEach(function (m) {
-      if (!m) return;
-      var p = String(m.score == null ? '' : m.score).split(/\s*-\s*/);
-      if (p.length < 2) return;
-      if (!/^\d+$/.test(p[0].trim()) || !/^\d+$/.test(p[1].trim())) return;
-      n++;
-    });
-    return n;
+  function isScored(m) {
+    if (!m) return false;
+    var s = m.score;
+    if (Array.isArray(s)) return s.length > 1 && isFinite(Number(s[0])) && isFinite(Number(s[1]));
+    if (s && typeof s === 'object') {
+      var a = Number(s.home != null ? s.home : (s.h != null ? s.h : NaN));
+      var b = Number(s.away != null ? s.away : (s.a != null ? s.a : NaN));
+      if (isFinite(a) && isFinite(b)) return true;
+    } else {
+      var t = String(s == null ? '' : s).trim();
+      if (t && t !== '- vs -') { var p = t.split(/\s*[-\u2013:]\s*/); if (p.length > 1 && /^\d+$/.test(p[0]) && /^\d+$/.test(p[1])) return true; }
+    }
+    return !!m.settledAt;
+  }
+  function played(a) { var n = 0; (Array.isArray(a) ? a : []).forEach(function (m) { if (isScored(m)) n++; }); return n; }
+  function localCount() {
+    var sched = played(j(K_SCHED)), cup = played(j(K_CUP)), store = 0, settled = 0;
+    try { var st = j('saidi_league_fixtures_v2'); store = played(st && st.fixtures); } catch (e) {}
+    try { var c = j('saidi_career_v1'); var m = c && c.settled; settled = m ? (Array.isArray(m) ? m.length : Object.keys(m).length) : 0; } catch (e) {}
+    try { var raw = Storage.prototype.getItem.call(localStorage, 'saidi_league_sched_v15'); if (raw) sched = Math.max(sched, played(JSON.parse(raw))); } catch (e) {}
+    return Math.max(sched, store, settled) + cup;
   }
   function build() {
     try { if (window.SAIDI_BUILD) return String(window.SAIDI_BUILD); } catch (e) {}
@@ -228,7 +239,7 @@
     return '?';
   }
   function line() {
-    var local = played(j(K_SCHED)) + played(j(K_CUP));
+    var local = localCount();
     var g = window.__SAIDI_WRITE_GUARD;
     var cloud = (g && g.readOk) ? String(g.cloudPlayed) : '—';
     var healed = window.__SAIDI_AUTOHEAL_STAT && window.__SAIDI_AUTOHEAL_STAT.last;
@@ -7023,7 +7034,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=516,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=517,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
@@ -12846,6 +12857,7 @@ body.saidi-cloud-on.saidi-in-match #saidi-cloud-chip{top:auto;bottom:calc(64px +
     var n=0,i;
     for(i=0;i<recs.length;i++) if(recs[i].failing) n++;
     CL.failing=n; CL.total=recs.length; CL.offline=n>0;
+    try{ localStorage.setItem('saidi_cloud_link_v1',JSON.stringify({failing:n,total:recs.length,resub:resubN,at:Date.now()})); }catch(e){}
     var c=ensureChip(); if(!c) return;
     bodyClass(n>0);
     if(n>0){ if(!c.classList.contains('sa-on')) c.classList.add('sa-on');
@@ -12878,7 +12890,12 @@ body.saidi-cloud-on.saidi-in-match #saidi-cloud-chip{top:auto;bottom:calc(64px +
         if(rec.failing){ rec.failing=false; paint(); }
         if(typeof cb==='function') return cb.apply(this,arguments);
       }
-      function onErr(){
+      function onErr(e0){
+        try{
+          var pth=''; try{ pth=String((self&&self.path)||''); }catch(x){}
+          CL.lastError={code:String((e0&&(e0.code||e0.name))||''),message:String((e0&&e0.message)||e0||'').slice(0,220),path:pth,at:Date.now()};
+          try{ localStorage.setItem('saidi_cloud_err_v1',JSON.stringify(CL.lastError)); }catch(x){}
+        }catch(x){}
         try{ if(typeof err==='function') err.apply(this,arguments); }catch(e){}
         if(!rec.failing){ rec.failing=true; paint(); }
         later();
@@ -16131,18 +16148,28 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   function isCareer(p) { return String(p || '').indexOf('career_saves/') === 0; }
 
   /* عدد الماتشات الملعوبة = أي ماتش ليه سكور حقيقي (مش "- vs -") */
+  function isScored(m) {
+    if (!m) return false;
+    var s = m.score;
+    if (Array.isArray(s)) return s.length > 1 && isFinite(Number(s[0])) && isFinite(Number(s[1]));
+    if (s && typeof s === 'object') {
+      var a = Number(s.home != null ? s.home : (s.h != null ? s.h : NaN));
+      var b = Number(s.away != null ? s.away : (s.a != null ? s.a : NaN));
+      if (isFinite(a) && isFinite(b)) return true;
+    } else {
+      var t = String(s == null ? '' : s).trim();
+      if (t && t !== '- vs -') { var p = t.split(/\s*[-\u2013:]\s*/); if (p.length > 1 && /^\d+$/.test(p[0]) && /^\d+$/.test(p[1])) return true; }
+    }
+    return !!m.settledAt;
+  }
   function playedOf(obj) {
     var n = 0;
-    function count(arr) {
-      if (!Array.isArray(arr)) return;
-      for (var i = 0; i < arr.length; i++) {
-        var m = arr[i]; if (!m) continue;
-        var sc = String(m.score == null ? '' : m.score).trim();
-        if (sc && sc !== '- vs -' && sc !== '') n++;
-      }
-    }
-    try { if (obj) { count(obj.leagueSchedule); count(obj.cupMatches); } } catch (e) {}
+    function count(arr) { if (!Array.isArray(arr)) return; for (var i = 0; i < arr.length; i++) if (isScored(arr[i])) n++; }
+    try { if (obj) { count(obj.leagueSchedule); count(obj.cupMatches); count(obj.fixtures); } } catch (e) {}
     return n;
+  }
+  function settledOf(c) {
+    try { var m = c && c.settled; if (!m) return 0; return Array.isArray(m) ? m.length : Object.keys(m).length; } catch (e) { return 0; }
   }
   /* حقول الدوري اللي لسه على الجهاز بس: بتتحقن في نفس جسم الحفظ */
   var EXTRA = [['topScorers', 'saidi_top_scorers_v15'], ['topAssists', 'saidi_top_assists_v15'],
@@ -16178,20 +16205,16 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   }
 
   function localPlayed() {
-    var sched = 0, cup = 0, store = 0;
+    var sched = 0, cup = 0, store = 0, settled = 0;
     try { sched = playedOf({ leagueSchedule: JSON.parse(ls('saidi_league_sched_v15') || '[]') }); } catch (e) {}
     try { cup = playedOf({ cupMatches: JSON.parse(ls('saidi_cup_sched_v14') || '[]') }); } catch (e) {}
-    /* الستور v2 هو المصدر اللي بيعيد كتابة الجدول، فبنحسبه كمان */
+    try { var st = JSON.parse(ls('saidi_league_fixtures_v2') || 'null'); store = playedOf({ fixtures: st && st.fixtures }); } catch (e) {}
+    try { settled = settledOf(JSON.parse(ls('saidi_career_v1') || 'null')); } catch (e) {}
     try {
-      var st = JSON.parse(ls('saidi_league_fixtures_v2') || 'null');
-      if (st && Array.isArray(st.fixtures)) {
-        for (var i = 0; i < st.fixtures.length; i++) {
-          var f = st.fixtures[i];
-          if (f && Array.isArray(f.score) && f.score.length === 2 && (Number(f.score[0]) || f.score[0] === 0)) store++;
-        }
-      }
+      var raw = Storage.prototype.getItem.call(localStorage, 'saidi_league_sched_v15');
+      if (raw) sched = Math.max(sched, playedOf({ leagueSchedule: JSON.parse(raw) }));
     } catch (e) {}
-    return Math.max(sched, store) + cup;
+    return Math.max(sched, store, settled) + cup;
   }
 
   function reason() {
