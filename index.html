@@ -3416,6 +3416,42 @@ button.sa-rank-tab.sa-rank-tab-off{background:#123a26!important;border:1px solid
 /* (3) the recover banner must sit above the bottom navigation */
 html #saidi-recover{bottom:calc(88px + env(safe-area-inset-bottom))!important}
 </style>
+<style id="saidi-t3-hudname-2">/*SAIDI-UI-TEAM3-HUDNAME-2*/
+/* (1) شريط النتيجة ينزل تحت بانر يوم الحسم (٥٢px) — البانر ما بيتلمسش */
+div.sa-hud.sa-hud-keep.absolute.top-2.right-2{top:calc(var(--dd-h, 0px) + env(safe-area-inset-top, 0px) + 16px)!important}
+/* (2) حاوية الشريط تطلع فوق كانفس الملعب (الاتنين z-200 شقيقين، والكانفس بعده في الـDOM) */
+div.fixed.inset-0.z-\[200\]:has(div.sa-hud.sa-hud-keep){z-index:300!important}
+@media (max-width:430px){
+  div.sa-hud.sa-hud-keep.absolute.top-2.right-2{max-width:calc(100vw - 14px)!important;left:auto!important}
+  div.sa-hud.sa-hud-keep.absolute.top-2.right-2>span{min-width:0!important;flex:0 1 auto!important}
+  div.sa-hud.sa-hud-keep.absolute.top-2.right-2>span>span{max-width:none!important;min-width:0!important;font-size:10px!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;word-break:break-word!important;line-height:1.05!important;text-align:center!important}
+}
+</style>
+<script id="saidi-t3-hudname-2-fb">/*SAIDI-UI-TEAM3-HUDNAME-2 — fallback لو الجهاز ما بيعرفش :has() */
+(function () {
+  try {
+    if (window.CSS && CSS.supports && CSS.supports('selector(:has(*))')) return;
+    function lift() {
+      var h = document.querySelector('.sa-hud.sa-hud-keep');
+      if (!h) return false;
+      var p = h.parentElement, i = 0;
+      while (p && p !== document.body && i++ < 8) {
+        var cs = getComputedStyle(p);
+        if (cs.position === 'fixed' && (p.className || '').toString().indexOf('inset-0') >= 0) {
+          p.style.setProperty('z-index', '300', 'important');
+          return true;
+        }
+        p = p.parentElement;
+      }
+      return false;
+    }
+    var n = 0;
+    var t = setInterval(function () {
+      if (lift() || ++n > 2400) clearInterval(t);
+    }, 250);
+  } catch (e) {}
+})();
+</script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-24">
 <script id="saidi-settle-once-v1">
@@ -8417,7 +8453,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=571,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=572,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
