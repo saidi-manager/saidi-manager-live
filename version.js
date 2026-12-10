@@ -1,0 +1,1 @@
+window.__saidiVersionFile={"build":581,"apk":"https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk","file":"index.html","app":"1.2.8"};try{if(typeof window.__saidiVersionCb==="function")window.__saidiVersionCb(window.__saidiVersionFile)}catch(e){}

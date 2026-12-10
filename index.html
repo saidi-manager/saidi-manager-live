@@ -8468,7 +8468,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=580,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=581,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
@@ -14278,26 +14278,85 @@ body.lk-bonus-on main.sm-main{padding-bottom:150px}
   try { bonusWire(); } catch (e) {}
 
   /* ---------- mount ---------- */
+  /* SAIDI_LOCKER_RESTORE_FIX_3
+     السبب الجذري للحذف المتكرر: squadScreen() كانت بتسأل الشريط السفلي #sa-bnav
+     عن كلاس .on على زرار «الفريق». الكلاس ده بيتحط بس لما اللاعب يدوس الزرار نفسه.
+     أي وصول تاني لشاشة الفريق (كارت «الفريق» في الديوان، إشعار، رجوع من ماتش،
+     reload) بيسيب .on على «الديوان»، فـsquadScreen() ترجع null وtick() تعمل
+     host.remove() للقسم والشيب. دلوقتي التعرّف من محتوى الشاشة نفسها، والشريط
+     مجرد تأكيد إضافي، ومفيش حذف خالص: بنخفي وبنرجّع. */
+  function squadMarker(main) {
+    if (!main) return null;
+    var cards = main.querySelectorAll('.hz-card'), i, t;
+    for (i = 0; i < cards.length; i++) {
+      t = cards[i].textContent || '';
+      if (t.indexOf('متوسط القوة') > -1 && t.indexOf('مصابين') > -1) return cards[i];
+    }
+    for (i = 0; i < cards.length; i++) {
+      t = cards[i].textContent || '';
+      if (t.indexOf('متوسط القوة') > -1 && t.indexOf('رجالة') > -1) return cards[i];
+    }
+    return null;
+  }
+  function navSquadOn() {
+    try { if (document.querySelector('#sa-bnav [data-k="team"].on')) return true; } catch (e) {}
+    try {
+      var on = document.querySelector('.sm-nav-btn.sm-nav-on, .sm-nav-btn.on');
+      if (on && (on.textContent || '').indexOf('الفريق') > -1) return true;
+    } catch (e) {}
+    var bn = document.querySelectorAll('button.sa-bn, button.sa-bn-center, #sa-bnav button'), k, cls;
+    for (k = 0; k < bn.length; k++) {
+      cls = ' ' + String(bn[k].className || '') + ' ';
+      if (/\son\s/.test(cls) && (bn[k].textContent || '').indexOf('الفريق') > -1) return true;
+    }
+    return false;
+  }
   function squadScreen() {
     var main = document.querySelector('main.sm-main');
     if (!main) return null;
-    var onSquad = !!document.querySelector('#sa-bnav [data-k="team"].on'); /* FIX_2 */
-    if (!onSquad) { var bn = document.querySelectorAll('button.sa-bn, button.sa-bn-center');
-      for (var k = 0; k < bn.length; k++) {
-        var cls = ' ' + String(bn[k].className || '') + ' ';
-        if (/\son\s/.test(cls) && (bn[k].textContent || '').indexOf('الفريق') > -1) { onSquad = true; break; }
-      } }
-    if (!onSquad) return null;
-    var hdr = null, cards = main.querySelectorAll('.hz-card');
-    for (var i = 0; i < cards.length; i++) {
-      if ((cards[i].textContent || '').indexOf('متوسط القوة') > -1) { hdr = cards[i]; break; }
-    }
-    return hdr ? { main: main, hdr: hdr } : null;
+    var hdr = squadMarker(main);
+    if (hdr) return { main: main, hdr: hdr, nav: navSquadOn() };
+    return null;
   }
-  function ensureJump(s) { /* SAIDI_LOCKER_ENTRY_FIX_2 */
+  function showLocker() {
+    var host = document.getElementById('saidi-locker');
+    if (host && host.style.display === 'none') { host.style.display = ''; host.setAttribute('data-lk-hidden', '0'); }
+    var j = document.getElementById('saidi-locker-jump');
+    if (j && j.style.display === 'none') { j.style.display = ''; j.setAttribute('data-lk-hidden', '0'); }
+  }
+  function hideLocker() {
+    /* FIX_3: ممنوع الحذف. الشاشة مش مفهومة ⇒ نخفي ونسيب العنصر. */
+    var host = document.getElementById('saidi-locker');
+    if (host && host.parentNode && host.style.display !== 'none') {
+      host.style.display = 'none'; host.setAttribute('data-lk-hidden', '1');
+      try { window.__saidiLockerLastHide = Date.now(); } catch (e) {}
+    }
+    var j = document.getElementById('saidi-locker-jump');
+    if (j && j.parentNode && j.style.display !== 'none') {
+      j.style.display = 'none'; j.setAttribute('data-lk-hidden', '1');
+    }
+  }
+  window.__saidiLockerDiag = function () {
+    try {
+      var main = document.querySelector('main.sm-main');
+      var host = document.getElementById('saidi-locker');
+      var jump = document.getElementById('saidi-locker-jump');
+      return {
+        fix: 'FIX_3', build: (window.SAIDI_BUILD || ''),
+        main: !!main, navOn: navSquadOn(),
+        marker: !!squadMarker(main),
+        cards: main ? main.querySelectorAll('.hz-card').length : 0,
+        host: !!host, hostHidden: !!(host && host.style.display === 'none'),
+        hostParentIsMain: !!(host && main && host.parentNode === main),
+        jump: !!jump, jumpHidden: !!(jump && jump.style.display === 'none'),
+        lastHide: window.__saidiLockerLastHide || 0
+      };
+    } catch (e) { return { err: String(e && e.message || e) }; }
+  };
+  function ensureJump(s) { /* SAIDI_LOCKER_ENTRY_FIX_2 + FIX_3 */
     if (!s) return;
     var ex = document.getElementById('saidi-locker-jump');
-    if (ex && ex.parentNode) return;
+    if (ex && ex.parentNode) { if (ex.style.display === 'none') ex.style.display = ''; return; }
     var host = s.hdr;
     if (!host) { host = s.main.querySelector('.hz-card'); }
     if (!host) return;
@@ -14315,7 +14374,10 @@ body.lk-bonus-on main.sm-main{padding-bottom:150px}
   function ensureSection(s) {
     if (!s) return null;
     var host = document.getElementById('saidi-locker');
-    if (host && host.parentNode === s.main) return host;
+    if (host && host.parentNode === s.main) {
+      if (host.style.display === 'none') host.style.display = '';
+      return host;
+    }
     if (!host) {
       host = document.createElement('section');
       host.id = 'saidi-locker';
@@ -14443,13 +14505,8 @@ body.lk-bonus-on main.sm-main{padding-bottom:150px}
     try {
       guardGameWrites();
       var s = squadScreen();
-      if (s) { ensureSection(s); ensureJump(s); }
-      else {
-        var host = document.getElementById('saidi-locker');
-        if (host && host.parentNode && !s) host.remove();
-        var j = document.getElementById('saidi-locker-jump');
-        if (j) j.remove();
-      }
+      if (s) { showLocker(); ensureSection(s); ensureJump(s); }
+      else { hideLocker(); }
       ensureBonus();
       deGameButtons();
       var cur = clubSig();
@@ -14477,7 +14534,19 @@ body.lk-bonus-on main.sm-main{padding-bottom:150px}
         subscribe();
         slugSeen = slug();
         tick();
-        setInterval(tick, 2200);
+        setInterval(tick, 1200);
+        try {
+          var mo = new MutationObserver(function () {
+            if (mo.__t) return;
+            mo.__t = setTimeout(function () { mo.__t = 0; try { tick(); } catch (e) {} }, 150);
+          });
+          var moAttach = function () {
+            var m = document.querySelector('main.sm-main');
+            if (m && m !== mo.__m) { try { mo.disconnect(); } catch (e) {} mo.__m = m; mo.observe(m, { childList: true }); }
+          };
+          moAttach();
+          setInterval(moAttach, 2000);
+        } catch (e) {}
         setInterval(function () {
           var s2 = slug();
           if (s2 !== slugSeen) { slugSeen = s2; subscribe(); }
