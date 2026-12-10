@@ -1,6 +1,6 @@
 {
- "build": 580,
- "apk": "https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",
- "file": "index.html",
- "app": "1.2.8"
+  "build": 581,
+  "apk": "https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",
+  "file": "index.html",
+  "app": "1.2.8"
 }
