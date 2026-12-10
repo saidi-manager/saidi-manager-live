@@ -2,7 +2,7 @@ name: publish
 on:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 concurrency:
@@ -16,18 +16,6 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Normalize line endings
-        run: |
-          python3 - <<'PYX'
-          p = 'index.html'
-          b = open(p, 'rb').read()
-          nb = b.replace(b'\r\n', b'\n')
-          if nb != b:
-              open(p, 'wb').write(nb)
-              print('normalized %d -> %d bytes' % (len(b), len(nb)))
-          else:
-              print('already LF')
-          PYX
       - name: Stage and verify build
         run: |
           mkdir -p site
@@ -1055,18 +1043,6 @@ jobs:
           test "$(md5sum site/state.html | cut -d' ' -f1)" = "8d08988dd1e7746dd6ee0c844070b3d0"
           FILE=$(python3 -c "import json;print(json.load(open('site/version.json'))['file'])")
           test -f "site/$FILE"
-      - name: Commit normalized index.html
-        continue-on-error: true
-        run: |
-          git config user.name 'saidi-manager'
-          git config user.email 'saidi-manager@users.noreply.github.com'
-          if ! git diff --quiet -- index.html; then
-            git add index.html
-            git commit -m 'live: normalize build 583 line endings (LF)'
-            git push
-          else
-            echo 'index.html already LF, nothing to push'
-          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
