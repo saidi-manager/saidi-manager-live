@@ -647,6 +647,54 @@ try{localStorage.setItem("saidi_career_v1",JSON.stringify(C))}catch(e){}
     setInterval(inject, 1500);
   } catch (e) {}
 })();
+</script><script id="saidi-above-nav">
+/* saidi-above-nav: البانرات السفلية تقف فوق شريط التنقل الحقيقي.
+   قبل كده كانت bottom:0 بـ z-index:99998 فوق #sa-bnav (z-index:40) فكانت
+   بتغطي التابات وتمنع أي لمسة. دلوقتي بنقيس ارتفاع الشريط نفسه وقت الظهور
+   وعند resize/rotation، ولو الشريط مش ملزوق في آخر الشاشة (شريط جانبي على
+   الشاشات الكبيرة) الإزاحة بتبقى صفر. */
+(function () {
+  if (window.__saidiAboveNavGuard) return;
+  window.__saidiAboveNavGuard = 'v1';
+  var IDS = ['saidi-save-warn-514', 'saidi-save-warn'];
+  function navOffset() {
+    try {
+      var n = document.getElementById('sa-bnav');
+      if (!n) return 0;
+      var cs = getComputedStyle(n);
+      if (!cs || cs.display === 'none' || cs.visibility === 'hidden') return 0;
+      var r = n.getBoundingClientRect();
+      if (!(r.height > 0) || !(r.width > 0)) return 0;
+      if (r.bottom < window.innerHeight - 2) return 0;
+      if (r.height > window.innerHeight * 0.45) return 0;
+      var off = Math.round(window.innerHeight - r.top);
+      return off > 0 ? off : 0;
+    } catch (e) { return 0; }
+  }
+  function place(el, gap) {
+    if (!el || !el.style) return 0;
+    var off = navOffset();
+    el.style.bottom = (off + (gap || 0)) + 'px';
+    return off;
+  }
+  function placeAll() {
+    for (var i = 0; i < IDS.length; i++) {
+      var el = document.getElementById(IDS[i]);
+      if (el) place(el);
+    }
+  }
+  window.__saidiAboveNav = place;
+  window.__saidiNavOffset = navOffset;
+  window.__saidiAboveNavAll = placeAll;
+  try {
+    window.addEventListener('resize', placeAll);
+    window.addEventListener('orientationchange', function () {
+      setTimeout(placeAll, 60); setTimeout(placeAll, 350);
+    });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', placeAll);
+  } catch (e) {}
+  setInterval(placeAll, 900);
+})();
 </script><script id="saidi-save-banner-514">
 /* saidi-save-banner-514: ضمان إن اللاعب يشوف إن الحفظ واقف.
    التطبيق بيرسم بانر لما cloudState = error/stale، ومابيرسمش لما = paused (الحصة).
@@ -657,6 +705,7 @@ try{localStorage.setItem("saidi_career_v1",JSON.stringify(C))}catch(e){}
   if (window.__SAIDI_SAVE_BANNER514) return;
   window.__SAIDI_SAVE_BANNER514 = 'v1';
   var APP_ID = 'saidi-save-warn', MY_ID = 'saidi-save-warn-514';
+  var dismissedAt = 0;
   function make() {
     var d = document.createElement('div');
     d.id = MY_ID;
@@ -664,9 +713,18 @@ try{localStorage.setItem("saidi_career_v1",JSON.stringify(C))}catch(e){}
     d.setAttribute('role', 'status');
     d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#3a1d12;color:#ffd9c7;' +
       'border-top:1px solid #ff6b57;font-family:inherit;font-size:12.5px;font-weight:800;line-height:1.6;' +
-      'padding:10px 44px 10px 12px;text-align:center;display:none';
+      'padding:10px 12px 10px 44px;text-align:center;display:none';
     d.innerHTML = '<span>بياناتك مش بتتحفظ على السيرفر دلوقتي — تقدمك محفوظ على جهازك وهيتزامن لما يرجع.</span>';
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = '✕';
+    x.setAttribute('aria-label', 'إغلاق');
+    x.style.cssText = 'position:absolute;left:8px;top:50%;transform:translateY(-50%);background:transparent;' +
+      'border:0;color:#ffd9c7;font-size:15px;font-weight:900;cursor:pointer;padding:4px 8px';
+    x.onclick = function () { d.style.display = 'none'; dismissedAt = Date.now(); };
+    d.appendChild(x);
     try { document.body.appendChild(d); } catch (e) { return null; }
+    try { if (window.__saidiAboveNav) window.__saidiAboveNav(d); } catch (e) {}
     return d;
   }
   function visible(el) {
@@ -686,11 +744,13 @@ try{localStorage.setItem("saidi_career_v1",JSON.stringify(C))}catch(e){}
       var app = document.getElementById(APP_ID);
       var mine = document.getElementById(MY_ID);
       if (bad) {
+        if (dismissedAt && Date.now() - dismissedAt < 60000) { if (mine) mine.style.display = 'none'; return; }
         /* لو بانر التطبيق نفسه ظاهر فعلاً (وله ارتفاع) مانكررش البانر.
            لكن وجود العنصر في الـDOM لوحده مش دليل إنه ظاهر — التطبيق بيرسمه مخفي. */
         if (visible(app)) { if (mine) mine.style.display = 'none'; return; }
         var d = mine || make();
         if (!d) return;
+        try { if (window.__saidiAboveNav) window.__saidiAboveNav(d); } catch (e) {}
         d.style.display = 'block';
       } else if (mine) {
         mine.style.display = 'none';
@@ -7433,6 +7493,7 @@ try{(function(){
       x.onclick = function () { d.style.display = 'none'; lastWarnAt = Date.now(); };
       d.appendChild(x);
       document.body.appendChild(d);
+      try { if (window.__saidiAboveNav) window.__saidiAboveNav(d); } catch (e) {}
       warned = d;
       return d;
     } catch (e) { return null; }
@@ -7445,7 +7506,7 @@ try{(function(){
       if (!bad) { if (warned) warned.style.display = 'none'; return; }
       if (Date.now() - lastWarnAt < 60000) return;
       var d = ensureBanner();
-      if (d) d.style.display = 'block';
+      if (d) { try { if (window.__saidiAboveNav) window.__saidiAboveNav(d); } catch (e) {} d.style.display = 'block'; }
     } catch (e) {}
   }
 
@@ -8468,7 +8529,7 @@ window.__saidiContractFollowUp=function(roll,club,ctx){
     try{ctx.toast&&ctx.toast(leaving.length?("انتهت عقود "+leaving.length+" لاعب ومشيوا من النادي. شوف بريد النادي."):"العقود نقصت سنة. كل اللاعيبة لسه معانا.")}catch(e){}
   }catch(e){try{console.warn("[SAIDI] contracts",e)}catch(_){}}
 };
-const SAIDI_BUILD=581,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
+const SAIDI_BUILD=582,SAIDI_VERSION_URL="version.json",SAIDI_LIVE_BASE="https://saidi-manager.github.io/saidi-manager-live/",SAIDI_APK_URL="https://github.com/saidi-manager/saidi-manager-live/releases/latest/download/saidi-manager.apk",SAIDI_UPDATE_KEY="saidi_update_notice_v1",SAIDI_UPDATE_SESSION_KEY="saidi_update_session_v1",SAIDI_APP_SKIP_KEY="saidi_app_update_skip_v1",
 saidiRunningInApp=()=>{try{return!!/SaidiApp|saidi-manager-app/i.test(String(navigator.userAgent||""))||!0===window.saidiApp||!/^https?:$/.test(String(window.location.protocol||""))}catch(e){return!1}},
 saidiAppVersion=()=>{try{const inj=String(window.__saidiAppVersion||(typeof window.saidiAppVersion==="string"?window.saidiAppVersion:"")||"").trim();if(/^[0-9]+(\.[0-9]+)*$/.test(inj))return inj;const m=/SaidiApp\/([0-9]+(?:\.[0-9]+)*)/i.exec(String(navigator.userAgent||""));return m?m[1]:""}catch(e){return""}},
 saidiVersionCmp=(a,b)=>{try{const x=String(a||"").split("."),y=String(b||"").split("."),n=Math.max(x.length,y.length);for(let i=0;i<n;i++){const p=parseInt(x[i]||"0",10)||0,q=parseInt(y[i]||"0",10)||0;if(p>q)return 1;if(p<q)return -1}return 0}catch(e){return 0}},
@@ -15680,13 +15741,30 @@ body{padding-top:var(--header-h,109px)!important}
     return "local_device"; }
   function showProblem(msg){
     try{
+      if(Date.now()-(window.__saidiSlProbHideAt||0)<15000)return;
       var el=document.getElementById("saidi-sl-status");
-      if(!el){el=document.createElement("div");el.id="saidi-sl-status";(document.body||document.documentElement).appendChild(el);}
-      el.setAttribute("dir","rtl");
-      el.style.cssText="position:fixed;bottom:92px;left:10px;right:10px;z-index:74;background:#3a2a12;border:1px solid #e0a458;border-radius:12px;padding:8px 10px;color:#f7f3e7;font-family:inherit;font-size:12px;font-weight:900;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.5)";
-      el.textContent=msg;
+      if(!el){
+        el=document.createElement("div");el.id="saidi-sl-status";el.setAttribute("dir","rtl");
+        el.style.cssText="position:fixed;bottom:92px;left:10px;right:10px;z-index:74;background:#3a2a12;border:1px solid #e0a458;border-radius:12px;padding:8px 12px 8px 40px;color:#f7f3e7;font-family:inherit;font-size:12px;font-weight:900;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.5)";
+        var sp=document.createElement("span");sp.className="sa-sl-msg";el.appendChild(sp);
+        var x=document.createElement("button");
+        x.type="button";x.textContent="✕";x.setAttribute("aria-label","إغلاق");
+        x.style.cssText="position:absolute;left:6px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#f0c674;font-size:14px;font-weight:900;cursor:pointer;padding:4px 8px;line-height:1";
+        x.onclick=function(){try{el.style.display="none";}catch(e){}window.__saidiSlProbHideAt=Date.now();};
+        el.appendChild(x);
+        (document.body||document.documentElement).appendChild(el);
+      }
+      var sp2=el.querySelector(".sa-sl-msg");
+      if(sp2)sp2.textContent=msg;
+      el.style.display="block";
+      try{var __off=window.__saidiNavOffset?window.__saidiNavOffset():0,__extra=0,__sb=document.getElementById("saidi-save-warn-514")||document.getElementById("saidi-save-warn");
+        if(__sb){var __r=__sb.getBoundingClientRect();if(getComputedStyle(__sb).display!=="none"&&__r.height>0)__extra=__r.height;}
+        el.style.bottom=(__off>0?(__off+12+__extra):(92+__extra))+"px";}catch(e){}
+      if(el.__saidiT)clearTimeout(el.__saidiT);
+      el.__saidiT=setTimeout(function(){try{el.style.display="none";}catch(e){}window.__saidiSlProbHideAt=Date.now();},20000);
     }catch(e){}
   }
+  try{window.__saidiSlProblem=showProblem;}catch(e){}
   function clearProblem(){
     try{var el=document.getElementById("saidi-sl-status");if(el&&el.parentNode)el.parentNode.removeChild(el);}catch(e){}
   }
