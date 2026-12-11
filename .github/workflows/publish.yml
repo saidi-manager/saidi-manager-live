@@ -1046,8 +1046,8 @@ jobs:
           test "$(ls site/assets/sponsors | wc -l)" -eq 52
           stat -c%s site/version.json
           md5sum site/version.json
-          test "$(stat -c%s site/version.json)" -eq 163
-          test "$(md5sum site/version.json | cut -d' ' -f1)" = "af57818e46406f6637266fb433502691"
+          test "$(stat -c%s site/version.json)" -eq 164
+          test "$(md5sum site/version.json | cut -d' ' -f1)" = "ee5681fe81f97aafb7b37411543749b9"
           stat -c%s site/state.html
           md5sum site/state.html
           test "$(stat -c%s site/state.html)" -eq 7657
