@@ -987,8 +987,8 @@ jobs:
           grep -o 'window.__saidiVersionFile=' site/version.js || true
           stat -c%s site/index.html
           md5sum site/index.html
-          test "$(stat -c%s site/index.html)" -eq 3356392
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "68d2324ecf960277c37029c82e270003"
+          test "$(stat -c%s site/index.html)" -eq 3393346
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "72b9df2b7527ccc3ac6b63a3278042be"
           stat -c%s site/manifest.json
           md5sum site/manifest.json
           test "$(stat -c%s site/manifest.json)" -eq 897
