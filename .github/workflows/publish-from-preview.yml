@@ -1,0 +1,84 @@
+name: publish-from-preview
+on:
+  workflow_dispatch:
+    inputs:
+      preview_url:
+        description: Exact preview index.html URL for the approved build
+        required: true
+        type: string
+      expected_md5:
+        description: Expected MD5 of the downloaded HTML
+        required: true
+        type: string
+      expected_size:
+        description: Expected HTML size in bytes
+        required: true
+        type: string
+      build_tag:
+        description: Build label, for example 616AM55
+        required: true
+        type: string
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch, verify and stage approved preview build
+        env:
+          PREVIEW_URL: ${{ inputs.preview_url }}
+          EXPECTED_MD5: ${{ inputs.expected_md5 }}
+          EXPECTED_SIZE: ${{ inputs.expected_size }}
+          BUILD_TAG: ${{ inputs.build_tag }}
+        run: |
+          set -euo pipefail
+          case "$PREVIEW_URL" in
+            https://saidi-manager.github.io/saidi-manager-preview/index.html*) ;;
+            *) echo "Refusing unexpected preview URL" >&2; exit 1 ;;
+          esac
+          curl --fail --location --silent --show-error --retry 2 --output /tmp/preview.html "$PREVIEW_URL"
+          actual_size=$(stat -c%s /tmp/preview.html)
+          actual_md5=$(md5sum /tmp/preview.html | cut -d' ' -f1)
+          test "$actual_size" = "$EXPECTED_SIZE"
+          test "$actual_md5" = "$EXPECTED_MD5"
+          python3 - <<'PY'
+          import json, os, re, shutil
+          tag = os.environ['BUILD_TAG']
+          m = re.fullmatch(r'(\d+)AM\d+', tag)
+          assert m, f'invalid build tag: {tag}'
+          build = int(m.group(1))
+          html = open('/tmp/preview.html', 'rb').read()
+          embedded = re.search(rb'SAIDI_BUILD=(\d+)', html)
+          assert embedded and int(embedded.group(1)) == build, ('HTML build mismatch', embedded.group(1) if embedded else None, build)
+          os.makedirs('site', exist_ok=True)
+          for d in ('assets', 'audio'):
+              if os.path.isdir(d): shutil.copytree(d, os.path.join('site', d), dirs_exist_ok=True)
+          for f in ('state.html','manifest.json','version.json','version.js','sw.js','saidi-audio-comm.js','saidi-audio-elder.js','saidi-name-tts.js','saidi-sw-hook.js','app-192.png','app-512.png','app-maskable-192.png','app-maskable-512.png','apple-touch-icon.png','favicon.ico','favicon-16.png','favicon-32.png','favicon-48.png'):
+              if os.path.isfile(f): shutil.copy2(f, os.path.join('site', f))
+          shutil.copyfile('/tmp/preview.html', 'site/index.html')
+          vp = 'site/version.json'
+          v = json.load(open(vp))
+          v.update({'build': build, 'file': 'index.html'})
+          with open(vp, 'w') as out: json.dump(v, out, ensure_ascii=False, indent=2); out.write('\n')
+          with open('site/version.js', 'w') as out:
+              out.write('window.__saidiVersionFile='+json.dumps(v, ensure_ascii=False,separators=(',',':'))+';try{if(typeof window.__saidiVersionCb==="function")window.__saidiVersionCb(window.__saidiVersionFile)}catch(e){}\n')
+          print('Verified and staged', tag, actual_size, actual_md5)
+          PY
+          test "$(stat -c%s site/index.html)" = "$EXPECTED_SIZE"
+          test "$(md5sum site/index.html | cut -d' ' -f1)" = "$EXPECTED_MD5"
+          test "$(python3 -c "import json; print(json.load(open('site/version.json'))['build'])")" = "${BUILD_TAG%%AM*}"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
