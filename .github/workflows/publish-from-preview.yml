@@ -93,7 +93,8 @@ jobs:
               f.write("window.__saidiVersionFile=" + json.dumps(version, ensure_ascii=False, separators=(",", ":")) + ";try{if(typeof window.__saidiVersionCb===\"function\")window.__saidiVersionCb(window.__saidiVersionFile)}catch(e){}\n")
           check = json.load(open(path, encoding="utf-8"))
           assert check.get("build") == build and check.get("file") == "index.html"
-          print(f"Overlay staged: build={build}, html={os.path.getsize(\"site/index.html\")}, version={check}")
+          size = os.path.getsize("site/index.html")
+          print("Overlay staged: build={}, html={}, version={}".format(build, size, check))
           PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
