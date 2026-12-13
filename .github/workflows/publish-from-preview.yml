@@ -2,8 +2,8 @@ name: publish-from-preview
 on:
   workflow_dispatch:
     inputs:
-      preview_url:
-        description: Exact preview index.html URL for the approved build
+      release_asset_url:
+        description: Exact direct release asset URL from the preview repository for the approved build
         required: true
         type: string
       expected_md5:
@@ -35,17 +35,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch and verify approved HTML
         env:
-          PREVIEW_URL: ${{ inputs.preview_url }}
+          RELEASE_ASSET_URL: ${{ inputs.release_asset_url }}
           EXPECTED_MD5: ${{ inputs.expected_md5 }}
           EXPECTED_SIZE: ${{ inputs.expected_size }}
           BUILD_TAG: ${{ inputs.build_tag }}
         run: |
           set -euo pipefail
-          case "$PREVIEW_URL" in
-            https://saidi-manager.github.io/saidi-manager-preview/index.html*) ;;
-            *) echo "Refusing unexpected preview URL" >&2; exit 1 ;;
+          case "$RELEASE_ASSET_URL" in
+            https://github.com/saidi-manager/saidi-manager-preview/releases/download/am55-preview-616/hotfix616AM55-04fb693a.html) ;;
+            *) echo "Refusing unexpected release asset URL" >&2; exit 1 ;;
           esac
-          curl --fail --location --silent --show-error --retry 2 --output /tmp/preview.html "$PREVIEW_URL"
+          curl --fail --location --silent --show-error --retry 2 --output /tmp/preview.html "$RELEASE_ASSET_URL"
           actual_size=$(stat -c%s /tmp/preview.html)
           actual_md5=$(md5sum /tmp/preview.html | cut -d" " -f1)
           test "$actual_size" = "$EXPECTED_SIZE"
