@@ -33,7 +33,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch, verify and stage approved preview build
+      - name: Fetch and verify approved HTML
         env:
           PREVIEW_URL: ${{ inputs.preview_url }}
           EXPECTED_MD5: ${{ inputs.expected_md5 }}
@@ -47,35 +47,53 @@ jobs:
           esac
           curl --fail --location --silent --show-error --retry 2 --output /tmp/preview.html "$PREVIEW_URL"
           actual_size=$(stat -c%s /tmp/preview.html)
-          actual_md5=$(md5sum /tmp/preview.html | cut -d' ' -f1)
+          actual_md5=$(md5sum /tmp/preview.html | cut -d" " -f1)
           test "$actual_size" = "$EXPECTED_SIZE"
           test "$actual_md5" = "$EXPECTED_MD5"
-          python3 - <<'PY'
-          import json, os, re, shutil
-          tag = os.environ['BUILD_TAG']
-          m = re.fullmatch(r'(\d+)AM\d+', tag)
-          assert m, f'invalid build tag: {tag}'
-          build = int(m.group(1))
-          html = open('/tmp/preview.html', 'rb').read()
-          embedded = re.search(rb'SAIDI_BUILD=(\d+)', html)
-          assert embedded and int(embedded.group(1)) == build, ('HTML build mismatch', embedded.group(1) if embedded else None, build)
-          os.makedirs('site', exist_ok=True)
-          for d in ('assets', 'audio'):
-              if os.path.isdir(d): shutil.copytree(d, os.path.join('site', d), dirs_exist_ok=True)
-          for f in ('state.html','manifest.json','version.json','version.js','sw.js','saidi-audio-comm.js','saidi-audio-elder.js','saidi-name-tts.js','saidi-sw-hook.js','app-192.png','app-512.png','app-maskable-192.png','app-maskable-512.png','apple-touch-icon.png','favicon.ico','favicon-16.png','favicon-32.png','favicon-48.png'):
-              if os.path.isfile(f): shutil.copy2(f, os.path.join('site', f))
-          shutil.copyfile('/tmp/preview.html', 'site/index.html')
-          vp = 'site/version.json'
-          v = json.load(open(vp))
-          v.update({'build': build, 'file': 'index.html'})
-          with open(vp, 'w') as out: json.dump(v, out, ensure_ascii=False, indent=2); out.write('\n')
-          with open('site/version.js', 'w') as out:
-              out.write('window.__saidiVersionFile='+json.dumps(v, ensure_ascii=False,separators=(',',':'))+';try{if(typeof window.__saidiVersionCb==="function")window.__saidiVersionCb(window.__saidiVersionFile)}catch(e){}\n')
-          print('Verified and staged', tag, actual_size, actual_md5)
+          python3 - <<PY
+          import os, re
+          tag = os.environ["BUILD_TAG"]
+          m = re.fullmatch(r"(\d+)AM\d+", tag)
+          assert m, f"invalid build tag: {tag}"
+          expected = int(m.group(1))
+          html = open("/tmp/preview.html", "rb").read()
+          embedded = re.search(rb"const SAIDI_BUILD=(\d+)", html)
+          assert embedded and int(embedded.group(1)) == expected, "embedded build ID mismatch"
+          print(f"Verified HTML build {expected}: bytes={len(html)} md5={os.popen(\"md5sum /tmp/preview.html\").read().split()[0]}")
           PY
+      - name: Overlay verified HTML onto live dependency package
+        env:
+          EXPECTED_MD5: ${{ inputs.expected_md5 }}
+          EXPECTED_SIZE: ${{ inputs.expected_size }}
+          BUILD_TAG: ${{ inputs.build_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p site
+          for d in assets audio; do
+            if [ -d "$d" ]; then cp -a "$d" "site/$d"; else echo "Missing required live dependency directory: $d" >&2; exit 1; fi
+          done
+          for f in state.html manifest.json version.json version.js sw.js saidi-audio-comm.js saidi-audio-elder.js saidi-name-tts.js saidi-sw-hook.js app-192.png app-512.png app-maskable-192.png app-maskable-512.png apple-touch-icon.png favicon.ico favicon-16.png favicon-32.png favicon-48.png; do
+            if [ -f "$f" ]; then cp -- "$f" site/; else echo "Missing expected live dependency file: $f" >&2; exit 1; fi
+          done
+          cp /tmp/preview.html site/index.html
           test "$(stat -c%s site/index.html)" = "$EXPECTED_SIZE"
-          test "$(md5sum site/index.html | cut -d' ' -f1)" = "$EXPECTED_MD5"
-          test "$(python3 -c "import json; print(json.load(open('site/version.json'))['build'])")" = "${BUILD_TAG%%AM*}"
+          test "$(md5sum site/index.html | cut -d" " -f1)" = "$EXPECTED_MD5"
+          python3 - <<PY
+          import json, os, re
+          tag = os.environ["BUILD_TAG"]
+          build = int(re.fullmatch(r"(\d+)AM\d+", tag).group(1))
+          path = "site/version.json"
+          version = json.load(open(path))
+          version.update({"build": build, "file": "index.html"})
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(version, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+          with open("site/version.js", "w", encoding="utf-8") as f:
+              f.write("window.__saidiVersionFile=" + json.dumps(version, ensure_ascii=False, separators=(",", ":")) + ";try{if(typeof window.__saidiVersionCb===\"function\")window.__saidiVersionCb(window.__saidiVersionFile)}catch(e){}\n")
+          check = json.load(open(path, encoding="utf-8"))
+          assert check.get("build") == build and check.get("file") == "index.html"
+          print(f"Overlay staged: build={build}, html={os.path.getsize(\"site/index.html\")}, version={check}")
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
