@@ -51,7 +51,7 @@ jobs:
           test "$actual_size" = "$EXPECTED_SIZE"
           test "$actual_md5" = "$EXPECTED_MD5"
           python3 - <<PY
-          import os, re
+          import hashlib, os, re
           tag = os.environ["BUILD_TAG"]
           m = re.fullmatch(r"(\d+)AM\d+", tag)
           assert m, f"invalid build tag: {tag}"
@@ -59,7 +59,8 @@ jobs:
           html = open("/tmp/preview.html", "rb").read()
           embedded = re.search(rb"const SAIDI_BUILD=(\d+)", html)
           assert embedded and int(embedded.group(1)) == expected, "embedded build ID mismatch"
-          print(f"Verified HTML build {expected}: bytes={len(html)} md5={os.popen(\"md5sum /tmp/preview.html\").read().split()[0]}")
+          digest = hashlib.md5(html).hexdigest()
+          print("Verified HTML build {}: bytes={} md5={}".format(expected, len(html), digest))
           PY
       - name: Overlay verified HTML onto live dependency package
         env:
